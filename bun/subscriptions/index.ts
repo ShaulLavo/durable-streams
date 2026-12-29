@@ -57,6 +57,13 @@ export function createSubscribedStreams(db: Database, options: SubscriptionOptio
   }
 
   function start(name: string) {
+    try {
+      reserve(name)
+    } catch (error) {
+      options.onError(error)
+    }
+  }
+  function reserve(name: string) {
     const id = 'w_' + randomUUID()
     const job = prepare.immediate(name, id)
     if (!job) return

@@ -1,32 +1,30 @@
 # Durable Streams
 
-Commit an application change and its replayable event in the same SQLite transaction. Embed the [Rust crate](src/lib.rs) or mount the [Bun Fetch handler](bun/index.ts) in your server.
+Embed a Rust stream server in your application. Commit a domain change, its event, and the producer’s retry state in one SQLite transaction.
 
-```ts
-const db = new Database('app.sqlite')
-using streams = createDurableStreams(db)
-streams.create('/notes', { contentType: 'application/json' })
+```rust
+use durable_streams::server::{Request, Service};
+use rusqlite::Connection;
 
-const save = db.transaction((text: string, producer: Producer) => {
-  const event = JSON.stringify({ id: 42, text })
-  const receipt = streams.append('/notes', event, { producer })
-  if (!receipt.duplicate) db.query('UPDATE note SET body = ? WHERE id = 42').run(text)
-  return receipt
-})
+let mut server = Service::new(Connection::open_in_memory()?)?;
+let request = Request { method: "PUT", path: "/boards/42", url: "/boards/42", ..Request::default() };
+let step = server.handle(&request, 0)?;
 ```
 
-Run `cargo run --locked -p streams-axum-example` to start the [standalone Rust HTTP host](examples/axum/src/main.rs) on a temporary loopback port.
+[Service](src/server/service.rs) manages SQLite. Use [Session](src/server/mod.rs) for a transaction you already own. Your HTTP adapter forwards the response or waits and resumes from the returned checkpoint. [Run the Axum example](examples/axum/src/main.rs) with `cargo run --locked -p streams-axum-example`.
 
-See the [complete Elysia and Drizzle example](examples/notes.ts) and [Rust example](examples/board.rs). Use this unpublished crate by path. The [crates.io binary](https://crates.io/crates/durable-streams) belongs to another project.
+The core builds without `std`. Binary plans also work without an allocator. See the [feature table and host guide](docs/embedding.md), [Elysia and Drizzle example](examples/notes.ts), [measurements](docs/performance.md), and [reference implementations](docs/references.md).
 
-## Check a fresh checkout
+## Verify
 
-Install Bun 1.5.0, Node 24 or newer, stable Rust with Clippy and rustfmt, and SQLite development libraries.
+Use Bun 1.5.0, Node 24 or newer, stable Rust with Clippy and rustfmt, and SQLite development libraries.
 
 ```sh
 rustup target add thumbv7em-none-eabi
 bun install --frozen-lockfile
 bun run check
+bun run conformance:rust
+bun run conformance:elysia
 ```
 
-Read the [host guide](docs/embedding.md) and [pinned references](docs/references.md).
+Use a path dependency for this unpublished crate. The [crates.io binary](https://crates.io/crates/durable-streams) belongs to another project.

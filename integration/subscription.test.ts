@@ -144,3 +144,21 @@ test('failed delivery persists its retry deadline across restart', async () => {
   restarted.tick()
   expect(attempts).toBe(2)
 })
+
+test('a closed wake stream cannot prevent another subscription from making progress', async () => {
+  using db = new Database(':memory:')
+  using h = harness(db)
+  const { server } = h
+  server.create('/log/next', { contentType: 'application/json' })
+  await server.fetch(control('', configuration, undefined, 'PUT'))
+  const registration = new Request(baseUrl + '__ds/subscriptions/second', {
+    method: 'PUT',
+    body: JSON.stringify({ ...configuration, wake_stream: 'next' }),
+  })
+  expect((await server.fetch(registration)).status).toBe(201)
+  server.append(inbox, '', { close: true })
+  server.create(topic, { body: 'work' })
+  server.tick()
+  expect(h.errors).toHaveLength(1)
+  expect(server.read('/log/next').rows).toHaveLength(1)
+})

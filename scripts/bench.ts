@@ -53,3 +53,13 @@ fill('/warmup', 2_000)
 replay('/warmup')
 measure('SQLite JSON append and commit', count, () => fill(name, count))
 measure('SQLite replay and encode', count, () => replay(name))
+const batch = new TextEncoder().encode(
+  '[' + Array.from({ length: 100 }, () => payload).join(',') + ']',
+)
+measure('SQLite JSON batches of 100', count, () => {
+  streams.create('/many', { contentType: 'application/json' })
+  for (let i = 0; i < count; i += 100) streams.append('/many', batch)
+  return (
+    db.query<{ tail: number }, []>("SELECT tail FROM ds_log WHERE path='/many'").get()?.tail ?? 0
+  )
+})

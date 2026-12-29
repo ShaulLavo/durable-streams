@@ -43,7 +43,7 @@ Run `bun run build` on the target platform. Use a path dependency or install the
 
 ```ts
 import { Database } from 'bun:sqlite'
-import { createDurableStreams } from '@shaulavo/durable-streams'
+import { createDurableStreams, type Producer } from '@shaulavo/durable-streams'
 
 using db = new Database('app.sqlite')
 db.exec('PRAGMA foreign_keys=ON')
@@ -56,6 +56,18 @@ streams.create('/notes', { contentType: 'application/json' })
 Mount `streams.fetch` on authorized routes. Elysia 2 accepts `.all('/v1/stream/*', { parse: 'none' }, ({ request }) => streams.fetch(request))`. Use the full URL pathname as the stream key in direct calls. Only expose methods the current principal may use. Check read access to the source of a fork and write access to its destination. Restrict subscription administration and pattern membership to the appropriate tenant.
 
 Call `streams.append(path, body, { producer })` inside a synchronous transaction on the same Bun database. Use the same producer ID, epoch and sequence for a retry. Start a new producer epoch at sequence zero. A receipt is provisional until the outer transaction commits. Skip the application write on a duplicate. Throw on any failed application invariant to roll back both writes. See [the working example](../examples/notes.ts).
+
+```ts
+const save = db.transaction((id: number, text: string, producer: Producer) => {
+  const receipt = streams.append('/notes', JSON.stringify({ id, text }), { producer })
+  if (receipt.duplicate) return receipt
+  const result = db.query('UPDATE note SET body = ? WHERE id = ?').run(text, id)
+  if (result.changes !== 1) throw new Error('Unknown note')
+  return receipt
+})
+```
+
+Read with `streams.read('/notes', offset)`. Use `page.body` for the whole encoded page or `page.rows` for individual records. Rows are views into that page's buffer. Retaining one view keeps the buffer alive. Copy a record with `.slice()` if it must outlive a large page.
 
 A local wakeup tells readers to recheck SQLite. Each waiting reader also checks storage periodically, so it can recover after a process exits or another writer commits. A reader at `now` resolves its starting point once. A live connection stays bound to its original stream ID. Dispose the adapter before closing the database.
 

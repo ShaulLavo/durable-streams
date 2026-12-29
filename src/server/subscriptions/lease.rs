@@ -69,8 +69,11 @@ impl<D: Database + ?Sized> Hub<'_, D> {
     }
 
     pub(super) fn release(&self, sub: &Subscription) -> Result<()> {
-        self.db.query("UPDATE ds_subscription SET wake=NULL,digest=NULL,holder=NULL,until=NULL,attempts=0,retry=0
-            WHERE id=?",args![sub.id])?;
+        self.db.query(
+            "UPDATE ds_subscription SET wake=NULL, digest=NULL, holder=NULL, until=NULL,
+             attempts=0, retry=0 WHERE id=?",
+            args![sub.id],
+        )?;
         Ok(())
     }
 

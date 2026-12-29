@@ -33,17 +33,28 @@ impl<D: Database + ?Sized> Hub<'_, D> {
             .iter()
             .map(Link::describe)
             .collect::<Result<Vec<_>>>()?;
-        let wake = if sub.kind == Kind::Pull {
-            Some(&sub.destination)
-        } else {
-            None
-        };
-        let mut info = json!({"id":sub.name,"subscription_id":sub.name,"type":sub.kind.text(),
-            "pattern":sub.pattern,"streams":streams,"wake_stream":wake,"lease_ttl_ms":sub.lease,
-            "description":sub.description,"created_at":super::super::wire::rfc3339(sub.created)?,"status":"active"});
+        let wake = (sub.kind == Kind::Pull).then_some(&sub.destination);
+        let mut info = json!({
+            "id": sub.name,
+            "subscription_id": sub.name,
+            "type": sub.kind.text(),
+            "pattern": sub.pattern,
+            "streams": streams,
+            "wake_stream": wake,
+            "lease_ttl_ms": sub.lease,
+            "description": sub.description,
+            "created_at": super::super::wire::rfc3339(sub.created)?,
+            "status": "active",
+        });
         if sub.kind == Kind::Webhook {
-            info["webhook"] = json!({"url":sub.destination,"signing":{"kid":self.mount.key_id,
-                "alg":"ed25519","jwks_url":format!("{}__ds/jwks.json",self.mount.base_url)}});
+            info["webhook"] = json!({
+                "url": sub.destination,
+                "signing": {
+                    "kid": self.mount.key_id,
+                    "alg": "ed25519",
+                    "jwks_url": format!("{}__ds/jwks.json", self.mount.base_url),
+                }
+            });
         }
         Ok(info)
     }
@@ -60,7 +71,11 @@ impl<D: Database + ?Sized> Hub<'_, D> {
         if method != "DELETE" {
             return Err(Failure::reject(405, "METHOD_NOT_ALLOWED"));
         }
-        self.db.query("UPDATE ds_subscription SET removed=1,wake=NULL,digest=NULL,holder=NULL,until=NULL WHERE id=?",args![sub.id])?;
+        self.db.query(
+            "UPDATE ds_subscription SET removed=1,wake=NULL,digest=NULL,holder=NULL,until=NULL
+             WHERE id=?",
+            args![sub.id],
+        )?;
         self.db
             .query("DELETE FROM ds_link WHERE subscription=?", args![sub.id])?;
         Ok(Response::new(204))
@@ -85,8 +100,13 @@ impl<D: Database + ?Sized> Hub<'_, D> {
         if let Some(holder) = &sub.holder {
             return Ok(json_response(
                 409,
-                json!({"error":{"code":"ALREADY_CLAIMED",
-                "current_holder":holder,"generation":sub.generation}}),
+                json!({
+                    "error": {
+                        "code": "ALREADY_CLAIMED",
+                        "current_holder": holder,
+                        "generation": sub.generation,
+                    }
+                }),
             ));
         }
         if sub.wake.is_none() {
@@ -95,8 +115,13 @@ impl<D: Database + ?Sized> Hub<'_, D> {
         let rows = self.acquire(sub, string(&data["worker"])?, token)?;
         Ok(json_response(
             200,
-            json!({"wake_id":sub.wake,"generation":sub.generation,
-            "streams":rows,"token":token,"lease_ttl_ms":sub.lease}),
+            json!({
+                "wake_id": sub.wake,
+                "generation": sub.generation,
+                "streams": rows,
+                "token": token,
+                "lease_ttl_ms": sub.lease,
+            }),
         ))
     }
 

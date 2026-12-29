@@ -71,10 +71,20 @@ impl Store for Sqlite<'_, '_> {
     fn commit(&mut self, batch: Batch<'_>) -> Result<(), Error> {
         let save = self.tx.savepoint()?;
         let by = batch.producer.filter(|_| batch.close).map(|p| p.id);
-        let changed=save.execute(
-          "UPDATE ds_log SET tail=?,closed=?,closedBy=?,lastSeq=coalesce(?,lastSeq),expires=coalesce(?,expires)
-           WHERE id=? AND tail=? AND closed=0 AND deleted=0",
-          params![batch.tail.index(),batch.close,by,batch.seq,self.refresh,self.id,batch.previous.index()],
+        let update = "UPDATE ds_log SET tail=?, closed=?, closedBy=?,
+            lastSeq=coalesce(?,lastSeq), expires=coalesce(?,expires)
+            WHERE id=? AND tail=? AND closed=0 AND deleted=0";
+        let changed = save.execute(
+            update,
+            params![
+                batch.tail.index(),
+                batch.close,
+                by,
+                batch.seq,
+                self.refresh,
+                self.id,
+                batch.previous.index(),
+            ],
         )?;
         if changed != 1 {
             return Err(Error::Inconsistent);

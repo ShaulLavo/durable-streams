@@ -68,3 +68,8 @@ opt-level = 3
 [[example]]
 name = "handoff"
 required-features = ["sqlite", "json"]
+
+[[bench]]
+name = "service"
+harness = false
+required-features = ["sqlite", "server"]

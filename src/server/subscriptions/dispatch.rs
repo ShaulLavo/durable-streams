@@ -79,7 +79,14 @@ impl<D: Database + ?Sized> Hub<'_, D> {
             args![wake, generation, sub.id],
         )?;
         if sub.kind == Kind::Pull {
-            let body=json!({"type":"wake","subscription_id":name,"stream":pending.path,"generation":generation,"ts":self.now}).to_string();
+            let body = json!({
+                "type": "wake",
+                "subscription_id": name,
+                "stream": pending.path,
+                "generation": generation,
+                "ts": self.now,
+            })
+            .to_string();
             let path = self.absolute(&sub.destination);
             let mut write = super::super::Write::from(Append::data(body.as_bytes()));
             write.content_type = Some("application/json");
@@ -93,10 +100,15 @@ impl<D: Database + ?Sized> Hub<'_, D> {
             self.mount.base_url,
             utf8_percent_encode(name, ESCAPE)
         );
-        let body =
-            json!({"subscription_id":name,"wake_id":wake,"generation":generation,"streams":streams,
-            "callback_token":token,"callback_url":callback})
-            .to_string();
+        let body = json!({
+            "subscription_id": name,
+            "wake_id": wake,
+            "generation": generation,
+            "streams": streams,
+            "callback_token": token,
+            "callback_url": callback,
+        })
+        .to_string();
         Ok(Some(Wake::Webhook(Delivery {
             url: sub.destination,
             body,
@@ -116,7 +128,11 @@ impl<D: Database + ?Sized> Hub<'_, D> {
         {
             return Ok(());
         }
-        self.db.query("UPDATE ds_link SET acked=max(acked,through) WHERE subscription=? AND through IS NOT NULL",args![sub.id])?;
+        self.db.query(
+            "UPDATE ds_link SET acked=max(acked,through)
+             WHERE subscription=? AND through IS NOT NULL",
+            args![sub.id],
+        )?;
         self.release(&sub)
     }
 

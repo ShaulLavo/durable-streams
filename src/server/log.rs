@@ -1,5 +1,5 @@
 use super::{
-    Database, Failure, Result, Row, Session,
+    Bind, Database, Failure, Result, Row, Session,
     db::{Columns, one},
     index, name, owned,
     wire::media_type,
@@ -10,6 +10,7 @@ use crate::{
 use alloc::{
     string::{String, ToString},
     vec,
+    vec::Vec,
 };
 
 /// Persisted metadata for one stream generation.
@@ -206,6 +207,29 @@ impl<D: Database + ?Sized> Session<'_, D> {
         Ok(())
     }
 
+    fn insert_group(&self, id: i64, after: Offset, tail: i64, rows: &[&[u8]]) -> Result<()> {
+        if let [record] = rows {
+            return self.insert(id, after.advance(1)?.index(), tail, record);
+        }
+        let mut sql = String::from("INSERT INTO ds_record(stream,position,batchEnd,body) VALUES ");
+        let mut binds = Vec::with_capacity(rows.len() * 4);
+        for (i, &row) in rows.iter().enumerate() {
+            if i != 0 {
+                sql.push(',');
+            }
+            sql.push_str("(?,?,?,?)");
+            let position = after.advance(i + 1)?;
+            binds.extend([
+                Bind::Integer(id),
+                Bind::Integer(position.index()),
+                Bind::Integer(tail),
+                Bind::Blob(row),
+            ]);
+        }
+        self.db.query(&sql, &binds)?;
+        Ok(())
+    }
+
     fn persist(&self, meta: &Metadata, batch: &Batch<'_>) -> Result<()> {
         let tail = batch.tail.index();
         let by = batch.producer.filter(|_| batch.close).map(Producer::id);
@@ -223,9 +247,10 @@ impl<D: Database + ?Sized> Session<'_, D> {
             ],
         )?;
         one(rows)?.ok_or(Error::Inconsistent)?;
-        for (i, record) in batch.records().iter().enumerate() {
-            let position = batch.previous.advance(i + 1)?;
-            self.insert(meta.id, position.index(), tail, record)?;
+        let mut after = batch.previous;
+        for group in batch.records().chunks(64) {
+            self.insert_group(meta.id, after, tail, group)?;
+            after = after.advance(group.len())?;
         }
         if let Some(p) = batch.producer {
             let epoch = i64::try_from(p.sequence.epoch).map_err(|_| Error::InvalidProducer)?;
@@ -289,22 +314,23 @@ impl<D: Database + ?Sized> Session<'_, D> {
     pub(super) fn apply(&self, meta: &Metadata, input: Append<'_>) -> Result<Written> {
         let prior = self.previous(meta.id, input.producer)?;
         let decision = meta.head.plan_append(input, prior).map_err(rejection)?;
-        let AppendPlan::Write(batch) = decision else {
-            self.touch(meta)?;
-            return Ok(Written {
-                receipt: Receipt {
-                    tail: meta.head.tail,
-                    duplicate: true,
-                    closed: meta.head.closed,
-                },
-                producer_seq: prior.map(|p| p.seq),
-            });
+        let written = match decision {
+            AppendPlan::Duplicate(receipt) => {
+                self.touch(meta)?;
+                Written {
+                    receipt,
+                    producer_seq: prior.map(|p| p.seq),
+                }
+            }
+            AppendPlan::Write(batch) => {
+                self.persist(meta, &batch)?;
+                Written {
+                    receipt: batch.receipt(),
+                    producer_seq: input.producer.map(|p| p.sequence.seq),
+                }
+            }
         };
-        self.persist(meta, &batch)?;
-        Ok(Written {
-            receipt: batch.receipt(),
-            producer_seq: input.producer.map(|p| p.sequence.seq),
-        })
+        Ok(written)
     }
 
     /// Read a consistent page, stopping only at record boundaries.

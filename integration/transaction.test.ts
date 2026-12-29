@@ -83,3 +83,19 @@ test('restart before notification replays the commit once, including after a los
   expect(response.headers.get('Stream-Next-Offset')).toBe(retry.offset)
   expect(streams.read(board).rows).toHaveLength(1)
 })
+
+test('a failure in the second insert group rolls back the first 64 rows and the closing receipt', () => {
+  using db = new Database(':memory:')
+  using streams = prepare(db)
+  db.exec(`CREATE TRIGGER quota BEFORE INSERT ON ds_record WHEN NEW.position=65
+    BEGIN SELECT RAISE(ABORT, 'full disk'); END`)
+  const data = JSON.stringify(Array.from({ length: 130 }, (_, index) => index))
+  expect(() => streams.append(board, data, { producer, close: true })).toThrow('full disk')
+  expect(db.query('SELECT count(*) AS n FROM ds_record').get()).toEqual({ n: 0 })
+  expect(streams.read(board).closed).toBe(false)
+  db.exec('DROP TRIGGER quota')
+  expect(streams.append(board, data, { producer, close: true }).duplicate).toBe(false)
+  const saved = streams.read(board)
+  expect(saved.rows).toHaveLength(130)
+  expect(new TextDecoder().decode(saved.body)).toBe(data)
+})

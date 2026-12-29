@@ -117,7 +117,11 @@ impl Failure {
 }
 
 const METHODS: &str = "GET, HEAD, PUT, POST, DELETE, OPTIONS";
-const ALLOWED: &str = "Content-Type, If-None-Match, Stream-Seq, Stream-TTL, Stream-Expires-At, Stream-Closed, Stream-Forked-From, Stream-Fork-Offset, Stream-Fork-Sub-Offset, Producer-Id, Producer-Epoch, Producer-Seq";
+const ALLOWED: &str = concat!(
+    "Content-Type, If-None-Match, Stream-Seq, Stream-TTL, Stream-Expires-At, Stream-Closed, ",
+    "Stream-Forked-From, Stream-Fork-Offset, Stream-Fork-Sub-Offset, ",
+    "Producer-Id, Producer-Epoch, Producer-Seq"
+);
 
 fn options(method: &str) -> Response {
     if method != "OPTIONS" {

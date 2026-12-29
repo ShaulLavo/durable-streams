@@ -138,15 +138,15 @@ fn replay(records: Vec<Vec<u8>>, limit: usize) {
 proptest! {
     #[test]
     fn paginated_replay_preserves_data(records in prop::collection::vec(prop::collection::vec(any::<u8>(),1..80),0..40),limit in 1usize..20) {
-        replay(records,limit);
+        replay(records, limit);
     }
 
     #[test]
     fn wire_order_is_numeric_order(x in 0..=i64::MAX,y in 0..=i64::MAX) {
-        let a=Offset::from_index(x).unwrap();
-        let b=Offset::from_index(y).unwrap();
-        prop_assert_eq!(a.cmp(&b),a.to_string().cmp(&b.to_string()));
-        prop_assert_eq!(a.to_string().parse::<Offset>().unwrap(),a);
+        let a = Offset::from_index(x).unwrap();
+        let b = Offset::from_index(y).unwrap();
+        prop_assert_eq!(a.cmp(&b), a.to_string().cmp(&b.to_string()));
+        prop_assert_eq!(a.to_string().parse::<Offset>().unwrap(), a);
     }
 }
 

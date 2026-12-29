@@ -121,8 +121,11 @@ impl<D: Database + ?Sized> Hub<'_, D> {
             return Err(Failure::bad("WAKE_CYCLE"));
         }
         let path = self.absolute(cfg.destination);
-        let rows=self.db.query("SELECT 1 FROM ds_log WHERE path=? AND mime='application/json' AND deleted=0 AND closed=0 AND (expires IS NULL OR expires>?)",
-            args![path.as_str(),self.now])?;
+        let rows = self.db.query(
+            "SELECT 1 FROM ds_log WHERE path=? AND mime='application/json'
+             AND deleted=0 AND closed=0 AND (expires IS NULL OR expires>?)",
+            args![path.as_str(), self.now],
+        )?;
         if rows.is_empty() {
             return Err(Failure::bad("INVALID_WAKE_STREAM"));
         }
@@ -139,8 +142,23 @@ impl<D: Database + ?Sized> Hub<'_, D> {
             return Ok((200, current));
         }
         self.check(&cfg)?;
-        self.db.query("INSERT INTO ds_subscription(root,name,config,kind,pattern,destination,lease,description,created)
-            VALUES(?,?,?,?,?,?,?,?,?)",args![self.mount.root,name,hash.as_str(),cfg.kind.text(),cfg.pattern,cfg.destination,cfg.lease,cfg.description,self.now])?;
+        let insert = "INSERT INTO ds_subscription(
+            root, name, config, kind, pattern, destination, lease, description, created
+        ) VALUES(?,?,?,?,?,?,?,?,?)";
+        self.db.query(
+            insert,
+            args![
+                self.mount.root,
+                name,
+                hash.as_str(),
+                cfg.kind.text(),
+                cfg.pattern,
+                cfg.destination,
+                cfg.lease,
+                cfg.description,
+                self.now,
+            ],
+        )?;
         let sub = self.get(name)?;
         self.discover(&sub, true)?;
         self.include(&sub, &cfg.streams)?;

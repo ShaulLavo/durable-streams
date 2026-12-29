@@ -21,10 +21,13 @@ impl Link {
         let acked = Offset::from_index(self.acked)?.to_string();
         let tail = Offset::from_index(self.tail)?.to_string();
         let kind = if self.explicit { "explicit" } else { "glob" };
-        Ok(
-            json!({"path":self.path,"link_type":kind,"acked_offset":acked,
-            "tail_offset":tail,"has_pending":self.pending()}),
-        )
+        Ok(json!({
+            "path": self.path,
+            "link_type": kind,
+            "acked_offset": acked,
+            "tail_offset": tail,
+            "has_pending": self.pending(),
+        }))
     }
 }
 
