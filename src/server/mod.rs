@@ -13,6 +13,7 @@ mod frames;
 mod http;
 mod lifecycle;
 mod log;
+mod replay;
 #[cfg(feature = "sqlite")]
 mod service;
 #[cfg(feature = "subscriptions")]

@@ -10,7 +10,6 @@ use crate::{
 use alloc::{
     string::{String, ToString},
     vec,
-    vec::Vec,
 };
 
 /// Persisted metadata for one stream generation.
@@ -308,38 +307,6 @@ impl<D: Database + ?Sized> Session<'_, D> {
         })
     }
 
-    pub(super) fn range(&self, meta: &Metadata, after: i64, end: i64) -> Result<Vec<Row>> {
-        let sql = if after < meta.inherited {
-            include_str!("../inherited.sql")
-        } else {
-            "SELECT position,body,batchEnd FROM ds_record WHERE stream=?1 AND position>?2 AND position<=?3 ORDER BY position"
-        };
-        Ok(self.db.query(sql, args![meta.id, after, end])?)
-    }
-
-    fn records(&self, meta: &Metadata, after: Offset, end: Offset) -> Result<Vec<Vec<u8>>> {
-        let mut records = Vec::new();
-        let mut cursor = after.index();
-        let mut used = 0;
-        while cursor < end.index() {
-            let last = end.index().min(cursor.saturating_add(64));
-            let rows = self.range(meta, cursor, last)?;
-            if rows.len() as i64 != last - cursor {
-                return Err(Error::Inconsistent.into());
-            }
-            if !accumulate(
-                rows,
-                &mut records,
-                &mut cursor,
-                &mut used,
-                self.limits.page_bytes,
-            )? {
-                break;
-            }
-        }
-        Ok(records)
-    }
-
     /// Read a consistent page, stopping only at record boundaries.
     pub fn read(&self, path: &str, request: Read) -> Result<Page> {
         let meta = self.metadata(path)?;
@@ -360,28 +327,6 @@ impl<D: Database + ?Sized> Session<'_, D> {
             data: plan.finish(rows)?,
         })
     }
-}
-
-fn accumulate(
-    rows: Vec<Row>,
-    out: &mut Vec<Vec<u8>>,
-    cursor: &mut i64,
-    used: &mut usize,
-    limit: usize,
-) -> Result<bool> {
-    for row in rows {
-        if row.number(0)? != *cursor + 1 {
-            return Err(Error::Inconsistent.into());
-        }
-        let bytes = row.binary(1)?;
-        if !out.is_empty() && bytes.len() > limit.saturating_sub(*used) {
-            return Ok(false);
-        }
-        *used += bytes.len();
-        *cursor += 1;
-        out.push(bytes);
-    }
-    Ok(true)
 }
 
 fn whole_json(body: &[u8], mime: Option<&str>) -> bool {

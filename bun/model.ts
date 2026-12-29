@@ -13,7 +13,8 @@ export interface Page {
   id: number
   contentType: string
   after: number
-  rows: Uint8Array[]
+  readonly body: Uint8Array
+  readonly rows: Uint8Array[]
   next: string
   upToDate: boolean
   closed: boolean

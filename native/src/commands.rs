@@ -8,7 +8,7 @@ use durable_streams::{
     Append, Position, Producer,
     server::{self, Create, Expiry, Failure, Fork, Read, Write},
 };
-use napi::bindgen_prelude::{Either, Uint8Array, Uint8ArraySlice};
+use napi::bindgen_prelude::{Either, Uint8Array, Uint8ArraySlice, Uint32Array};
 use napi_derive::napi;
 
 fn integer(value: f64) -> server::Result<i64> {
@@ -162,23 +162,35 @@ pub struct Page {
     pub id: i64,
     pub content_type: String,
     pub after: i64,
-    pub rows: Vec<Uint8Array>,
+    pub body: Uint8Array,
+    pub bounds: Uint32Array,
     pub next: String,
     pub closed: bool,
     pub up_to_date: bool,
 }
 
-impl From<server::Page> for Page {
-    fn from(p: server::Page) -> Self {
-        Self {
+impl TryFrom<server::Page> for Page {
+    type Error = Failure;
+    fn try_from(p: server::Page) -> server::Result<Self> {
+        let json = usize::from(p.data.format() == durable_streams::Format::Json);
+        let mut start = json;
+        let mut bounds = Vec::with_capacity(p.data.records().len() * 2);
+        for item in p.data.records() {
+            let end = start + item.len();
+            bounds.push(u32::try_from(start).map_err(|_| durable_streams::Error::Overflow)?);
+            bounds.push(u32::try_from(end).map_err(|_| durable_streams::Error::Overflow)?);
+            start = end + json;
+        }
+        Ok(Self {
             id: p.id,
             content_type: p.mime,
             after: p.after.index(),
             next: p.data.next_offset().to_string(),
             closed: p.data.closed(),
             up_to_date: p.data.up_to_date(),
-            rows: p.data.into_records().into_iter().map(Into::into).collect(),
-        }
+            body: p.data.body().into(),
+            bounds: bounds.into(),
+        })
     }
 }
 
@@ -203,7 +215,7 @@ pub fn read(
                 },
             )
         });
-    reply(result.map(Into::into))
+    reply(result.and_then(Page::try_from))
 }
 
 #[napi]

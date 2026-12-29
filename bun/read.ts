@@ -1,19 +1,22 @@
 import type { Page } from './model'
+import type { Packed } from './planner'
 
-export function pageBody({ rows, contentType }: Page) {
-  if (contentType !== 'application/json') {
-    if (rows.length === 1 && rows[0]) return rows[0]
-    return Buffer.concat(rows)
+function views(body: Uint8Array, bounds: Uint32Array) {
+  const rows: Uint8Array[] = []
+  for (let i = 0; i < bounds.length; i += 2) rows.push(body.subarray(bounds[i], bounds[i + 1]))
+  return rows
+}
+
+export function unpack({ bounds, ...page }: Packed): Page {
+  let records: Uint8Array[] | undefined
+  return {
+    ...page,
+    get rows() {
+      return (records ??= views(page.body, bounds))
+    },
   }
-  const size = rows.reduce((n, row) => n + row.byteLength, Math.max(1, rows.length) + 1)
-  const out = new Uint8Array(size)
-  out[0] = 91
-  let offset = 1
-  for (const row of rows) {
-    if (offset > 1) out[offset++] = 44
-    out.set(row, offset)
-    offset += row.length
-  }
-  out[offset] = 93
-  return out
+}
+
+export function pageBody(page: Page) {
+  return page.body
 }

@@ -33,6 +33,11 @@ mod offset;
 mod plan;
 mod producer;
 mod records;
+#[cfg(any(feature = "server", feature = "sqlite"))]
+mod sqlite_range {
+    pub(crate) const INHERITED: &str =
+        concat!(include_str!("chain.sql"), include_str!("inherited.sql"));
+}
 #[cfg(feature = "server")]
 pub mod server;
 #[cfg(feature = "sqlite")]

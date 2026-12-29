@@ -93,7 +93,7 @@ impl Store for Sqlite<'_, '_> {
 
     fn range(&self, after: Offset, count: usize) -> Result<Vec<Vec<u8>>, Error> {
         let query = if after.index() < self.inherited {
-            include_str!("inherited.sql")
+            crate::sqlite_range::INHERITED
         } else {
             "SELECT position,body FROM ds_record WHERE stream=? AND position>? AND position<=? ORDER BY position"
         };

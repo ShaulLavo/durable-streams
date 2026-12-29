@@ -2,6 +2,7 @@ import { createRequire } from 'node:module'
 import type { AppendOptions, CreateOptions, Page, Receipt } from './model'
 import { StreamError } from './model'
 
+export type Packed = Omit<Page, 'rows'> & { bounds: Uint32Array }
 type Cell = string | number | null | Uint8Array
 export type Query = (sql: string, params: Cell[]) => (Cell | bigint)[][]
 interface Limits {
@@ -89,7 +90,7 @@ interface Planner {
     options: AppendOptions,
     body: Uint8Array,
   ): Receipt | Reject
-  read(query: Query, s: Limits, path: string, offset: string): Page | Reject
+  read(query: Query, s: Limits, path: string, offset: string): Packed | Reject
   remove(query: Query, s: Limits, path: string): boolean | Reject
   collect(query: Query, s: Limits, limit: number): number | Reject
   handle(query: Query, s: Limits, request: Incoming, body: Uint8Array): Step | Reject

@@ -1,3 +1,4 @@
+import { unpack } from './read'
 import { handle, readOnly } from './http'
 import type { Database } from 'bun:sqlite'
 import type { AppendOptions, Body, CreateOptions, StreamOptions } from './model'
@@ -70,7 +71,9 @@ export function createStore(db: Database, options: StreamOptions) {
     return result
   }
   function read(path: string, offset = '-1') {
-    return transaction(db, 'read', () => unwrap(engine.read(query, settings(), path, offset)))
+    return unpack(
+      transaction(db, 'read', () => unwrap(engine.read(query, settings(), path, offset))),
+    )
   }
   function remove(path: string) {
     transaction(db, 'write', () => unwrap(engine.remove(query, settings(), path)))
