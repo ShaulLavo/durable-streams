@@ -40,9 +40,41 @@ interface Created {
   contentType: string
 }
 
+export interface Root {
+  baseUrl: string
+  root: string
+  keyId?: string
+  jwks: string
+  destinations: string[]
+  allowLocal: boolean
+}
+export interface Delivery {
+  url: string
+  body: string
+  timeout: number
+}
+type Control = { method: string; path: string; authorization: string; token: string }
 interface Planner {
   schema(): string
-  wireOffset(index: number): string
+  subscriptionSchema(): string
+  control(query: Query, root: Root, now: number, call: Control, body: Uint8Array): Reply
+  due(query: Query, root: Root, now: number): string[] | Reject
+  prepare(
+    query: Query,
+    root: Root,
+    now: number,
+    name: string,
+    id: string,
+    token: string,
+  ): Delivery | { stream: string } | null | Reject
+  settle(
+    query: Query,
+    root: Root,
+    now: number,
+    name: string,
+    id: string,
+    jitter?: number,
+  ): boolean | Reject
   create(
     query: Query,
     s: Limits,
@@ -72,7 +104,6 @@ interface Planner {
 
 const load = createRequire(import.meta.url)
 export const engine: Planner = load('../dist/planner.node')
-export const { wireOffset } = engine
 
 function rejected(value: unknown): value is Reject {
   return (

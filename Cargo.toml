@@ -9,12 +9,18 @@ include = ["src/**", "tests/**", "examples/**", "benches/**", "/README.md"]
 
 [features]
 default = ["alloc"]
+subscriptions = ["server", "dep:sha2", "dep:subtle", "dep:percent-encoding"]
 server = ["json", "dep:time", "dep:base64"]
 alloc = []
 json = ["alloc", "dep:serde_json"]
 sqlite = ["alloc", "dep:rusqlite"]
 
 [dependencies]
+sha2 = { version = "0.10.9", default-features = false, optional = true }
+subtle = { version = "2.6.1", default-features = false, optional = true }
+percent-encoding = { version = "2.3.2", default-features = false, features = [
+  "alloc",
+], optional = true }
 time = { version = "0.3.55", default-features = false, features = ["parsing"], optional = true }
 base64 = { version = "0.22.1", default-features = false, features = ["alloc"], optional = true }
 rusqlite = { version = "0.41.1", optional = true, features = ["fallible_uint"] }

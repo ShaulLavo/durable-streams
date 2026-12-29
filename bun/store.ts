@@ -1,3 +1,4 @@
+import { handle, readOnly } from './http'
 import type { Database } from 'bun:sqlite'
 import type { AppendOptions, Body, CreateOptions, StreamOptions } from './model'
 import { bytes, integer, StreamError } from './model'
@@ -82,7 +83,7 @@ export function createStore(db: Database, options: StreamOptions) {
   }
   function handle(request: Incoming, body: Uint8Array) {
     ready()
-    const mode = request.method === 'GET' || request.method === 'HEAD' ? 'read' : 'write'
+    const mode = readOnly(request.method) ? 'read' : 'write'
     const step = transaction(db, mode, () =>
       unwrap(engine.handle(query, settings(), request, body)),
     )
@@ -96,6 +97,7 @@ export function createStore(db: Database, options: StreamOptions) {
     )
   }
   return {
+    query,
     create,
     append,
     read,
@@ -111,3 +113,15 @@ export function createStore(db: Database, options: StreamOptions) {
   }
 }
 export type Store = ReturnType<typeof createStore>
+
+export function api(store: Store) {
+  return {
+    create: store.create,
+    append: store.append,
+    delete: store.delete,
+    read: store.read,
+    collect: store.collect,
+    fetch: (request: Request) => handle(store, request),
+    [Symbol.dispose]: store.wake.dispose,
+  }
+}

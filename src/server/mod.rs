@@ -15,6 +15,8 @@ mod lifecycle;
 mod log;
 #[cfg(feature = "sqlite")]
 mod service;
+#[cfg(feature = "subscriptions")]
+pub mod subscriptions;
 mod wire;
 pub use db::{Bind, Database, Row, Value};
 pub use http::{Follow, Mode, Request, Response, Step};

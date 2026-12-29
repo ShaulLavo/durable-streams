@@ -1,7 +1,11 @@
-import { headers, Method } from './headers'
+import { headers } from './headers'
 import { response } from './live'
 import { StreamError } from './model'
 import type { Store } from './store'
+
+export function readOnly(method: string) {
+  return method === 'GET' || method === 'HEAD'
+}
 
 export async function payload(request: Request, limit: number) {
   if (!request.body) return new Uint8Array()
@@ -48,7 +52,7 @@ export async function handle(store: Store, request: Request) {
     if (!(error instanceof StreamError)) throw error
     const output = headers('text/plain')
     for (const [key, value] of Object.entries(error.headers)) output.set(key, value)
-    return new Response(request.method === Method.HEAD ? null : error.message, {
+    return new Response(request.method === 'HEAD' ? null : error.message, {
       status: error.status,
       headers: output,
     })

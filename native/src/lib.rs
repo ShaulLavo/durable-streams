@@ -5,11 +5,10 @@
 pub mod commands;
 mod db;
 mod response;
+#[cfg(feature = "subscriptions")]
+pub mod subscriptions;
 use db::{Query, Sql};
-use durable_streams::{
-    Offset,
-    server::{Limits, Request, Session},
-};
+use durable_streams::server::{Limits, Request, Session};
 use napi::bindgen_prelude::{Either, Uint8ArraySlice};
 use napi_derive::napi;
 use response::{Checkpoint, Delivery, Rejected, deliver, reply};
@@ -95,11 +94,4 @@ pub fn resume(
 #[napi]
 pub fn schema() -> &'static str {
     durable_streams::server::SCHEMA
-}
-
-#[napi]
-pub fn wire_offset(index: i64) -> napi::Result<String> {
-    Offset::from_index(index)
-        .map(|offset| offset.to_string())
-        .map_err(|e| napi::Error::from_reason(e.to_string()))
 }

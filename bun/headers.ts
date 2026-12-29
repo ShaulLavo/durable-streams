@@ -8,12 +8,3 @@ export function headers(contentType?: string) {
   if (contentType) result.set('Content-Type', contentType)
   return result
 }
-
-export const Method = Object.freeze({
-  GET: 'GET',
-  HEAD: 'HEAD',
-  PUT: 'PUT',
-  POST: 'POST',
-  DELETE: 'DELETE',
-  OPTIONS: 'OPTIONS',
-})
