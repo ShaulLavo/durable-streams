@@ -1,4 +1,5 @@
-use crate::{Error, Offset, Position, Producer, records::Records};
+use super::records::Records;
+use crate::{Error, Offset, Position, Producer};
 
 /// Metadata can borrow from a host or own text with the alloc feature.
 #[cfg(feature = "alloc")]
@@ -37,7 +38,7 @@ impl Format {
         match self {
             Self::Binary => Ok(Records::One(input.body)),
             #[cfg(feature = "json")]
-            Self::Json => crate::json::records(input.body),
+            Self::Json => super::json::records(input.body),
         }
     }
 }

@@ -1,7 +1,7 @@
 import { headers } from './headers'
 import { response } from './live'
-import { StreamError } from './model'
-import type { Store } from './store'
+import { StreamError } from '../model'
+import type { Store } from '../store'
 
 export function readOnly(method: string) {
   return method === 'GET' || method === 'HEAD'

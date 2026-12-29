@@ -7,13 +7,17 @@ publish = false
 repository = "https://github.com/ShaulLavo/durable-streams"
 include = ["src/**", "tests/**", "benches/**", "/README.md"]
 
+[workspace]
+members = ["adapters/bun/native", "adapters/bun/tests/fixtures/handoff", "examples/axum"]
+resolver = "3"
+
 [features]
 default = ["alloc"]
-subscriptions = ["server", "dep:sha2", "dep:subtle", "dep:percent-encoding"]
-server = ["json", "dep:time", "dep:base64"]
 alloc = []
 json = ["alloc", "dep:serde_json"]
 sqlite = ["alloc", "dep:rusqlite"]
+subscriptions = ["server", "dep:sha2", "dep:subtle", "dep:percent-encoding"]
+server = ["json", "dep:time", "dep:base64"]
 
 [dependencies]
 sha2 = { version = "0.10.9", default-features = false, optional = true }
@@ -41,9 +45,10 @@ name = "plans"
 harness = false
 required-features = ["json"]
 
-[workspace]
-members = ["adapters/bun/native", "adapters/bun/tests/handoff", "examples/axum"]
-resolver = "3"
+[[bench]]
+name = "service"
+harness = false
+required-features = ["sqlite", "server"]
 
 [profile.release]
 opt-level = 2
@@ -60,8 +65,3 @@ opt-level = 3
 
 [profile.release.package.durable-streams]
 opt-level = 3
-
-[[bench]]
-name = "service"
-harness = false
-required-features = ["sqlite", "server"]

@@ -2,7 +2,7 @@ import { Database } from 'bun:sqlite'
 import { expect, test } from 'bun:test'
 import { generateKeyPairSync } from 'node:crypto'
 import { createSubscribedStreams } from '../src/subscriptions'
-import { temporary } from './temp'
+import { temporary } from './fixtures/database'
 
 const baseUrl = 'https://example.org/log/'
 const inbox = '/log/wake'

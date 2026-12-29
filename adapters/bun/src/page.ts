@@ -1,5 +1,5 @@
 import type { Page } from './model'
-import type { Packed } from './planner'
+import type { Packed } from './native'
 
 function views(body: Uint8Array, bounds: Uint32Array) {
   const rows: Uint8Array[] = []

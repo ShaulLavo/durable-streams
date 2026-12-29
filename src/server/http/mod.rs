@@ -1,4 +1,9 @@
-use super::{Database, Failure, Headers, Page, Read, Result, Session, frames, wire};
+//! HTTP requests, responses and live delivery.
+mod sse;
+pub(super) mod wire;
+pub use wire::Headers;
+
+use super::{Database, Failure, Page, Read, Result, Session};
 use crate::{Offset, Position};
 use alloc::{format, string::ToString, vec::Vec};
 
@@ -257,10 +262,10 @@ fn event_response(page: Page, next: Follow) -> Result<Step> {
     out.set("Content-Type", "text/event-stream");
     out.set("Cache-Control", "no-cache, no-transform");
     out.set("X-Accel-Buffering", "no");
-    if frames::binary(&page.mime) {
+    if sse::binary(&page.mime) {
         out.set("Stream-SSE-Data-Encoding", "base64");
     }
-    out.body = frames::events(&page, next.cursor)?;
+    out.body = sse::events(&page, next.cursor)?;
     out.follow = (!page.data.closed()).then_some(next);
     Ok(Step::Send(out))
 }

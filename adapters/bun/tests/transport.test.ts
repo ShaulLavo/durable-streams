@@ -1,7 +1,7 @@
 import { Database } from 'bun:sqlite'
 import { expect, test } from 'bun:test'
 import { createDurableStreams } from '../src'
-import { board, request } from './temp'
+import { board, request } from './fixtures/database'
 
 test('request limits apply to streamed input with no Content-Length', async () => {
   using db = new Database(':memory:')

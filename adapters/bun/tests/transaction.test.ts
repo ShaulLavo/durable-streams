@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test'
 import { drizzle } from 'drizzle-orm/bun-sqlite'
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 import { createDurableStreams, type DurableStreams } from '../src'
-import { board, event, producer, request, temporary } from './temp'
+import { board, event, producer, request, temporary } from './fixtures/database'
 
 const notes = sqliteTable('note', { id: integer().primaryKey(), body: text().notNull() })
 
@@ -63,7 +63,7 @@ test('a mid-batch SQLite failure rolls back the entire batch even when the host 
 })
 
 async function commitDuringRead(filename: string, observer: DurableStreams) {
-  const writer = Bun.spawn([process.execPath, 'tests/commit.ts', filename], {
+  const writer = Bun.spawn([process.execPath, 'tests/fixtures/writer.ts', filename], {
     stdin: 'pipe',
     stdout: 'pipe',
     stderr: 'inherit',

@@ -2,7 +2,7 @@ import type { Database } from 'bun:sqlite'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { payload } from '../http'
 import { StreamError, type StreamOptions } from '../model'
-import { engine, unwrap, type Reply, type Delivery } from '../planner'
+import { engine, unwrap, type Reply, type Delivery } from '../native'
 import { createStore, api } from '../store'
 import { deliver, mount, type Webhooks } from './signing'
 

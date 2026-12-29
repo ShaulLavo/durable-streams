@@ -1,13 +1,13 @@
 {
   "$schema": "./node_modules/@shaulavo/standards/config/standards.schema.json",
   "minVersion": "0.2.23",
-  // Native artifacts, Rust build outputs and pinned upstream checkouts are generated locally.
-  "exclude": ["dist/**", "adapters/bun/dist/**", "target/**", "references/**"],
+  // Skip generated files and legacy reference checkouts.
+  "exclude": ["adapters/bun/dist/**", "target/**", "references/**"],
   "knip": {
     "workspaces": {
       "adapters/bun": {
-        "entry": ["scripts/*.ts", "tests/*.ts"],
-        "project": ["src/**/*.ts", "scripts/*.ts", "tests/**/*.ts", "examples/**/*.ts"]
+        "entry": ["tests/*.test.ts", "tests/fixtures/writer.ts"],
+        "project": ["src/**/*.ts", "scripts/**/*.ts", "tests/**/*.ts", "examples/**/*.ts"]
       }
     }
   },

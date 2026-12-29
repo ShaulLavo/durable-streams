@@ -1,4 +1,4 @@
-use super::{Create, Expiry, Failure, Fork, Mode, Request, Result, Write};
+use crate::server::{Create, Expiry, Failure, Fork, Mode, Request, Result, Write};
 use crate::{Append, Position, Producer};
 use alloc::{format, string::String, vec, vec::Vec};
 use time::{OffsetDateTime, format_description::well_known::Rfc3339};
@@ -18,7 +18,7 @@ pub(super) fn headers() -> Headers {
     ]
 }
 
-pub(super) fn media_type(raw: &str) -> Result<String> {
+pub(in crate::server) fn media_type(raw: &str) -> Result<String> {
     let mime = raw.split(';').next().unwrap_or_default().trim();
     let (kind, sub) = mime
         .split_once('/')
@@ -53,7 +53,7 @@ fn timestamp(value: &str) -> Result<i64> {
         .map_err(|_| Failure::bad("Invalid expiry timestamp"))
 }
 
-pub(super) fn rfc3339(ms: i64) -> Result<String> {
+pub(in crate::server) fn rfc3339(ms: i64) -> Result<String> {
     let d = OffsetDateTime::from_unix_timestamp_nanos(i128::from(ms) * 1_000_000)
         .map_err(|_| crate::Error::Inconsistent)?;
     Ok(format!(
@@ -69,7 +69,7 @@ pub(super) fn rfc3339(ms: i64) -> Result<String> {
 }
 
 impl<'a> Request<'a> {
-    pub(super) fn header(&self, key: &str) -> Option<&'a str> {
+    pub(in crate::server) fn header(&self, key: &str) -> Option<&'a str> {
         self.headers
             .iter()
             .find(|(k, _)| k.eq_ignore_ascii_case(key))

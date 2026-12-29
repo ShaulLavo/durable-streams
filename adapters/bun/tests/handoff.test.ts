@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { createDurableStreams, pageBody } from '../src'
-import { producer, temporary } from './temp'
+import { producer, temporary } from './fixtures/database'
 
 test('Bun and Rust share records, ordering, fork boundaries, expiry and retry state', async () => {
   using file = temporary()

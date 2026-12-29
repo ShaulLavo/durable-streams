@@ -4,13 +4,13 @@ Use a stream for ordered replay of committed changes. Keep the application datab
 
 ## Rust
 
-For an HTTP server, enable `server` and `sqlite`. Pass your connection to [Service::new](../src/server/service.rs). Convert a request to the borrowed [Request](../src/server/http.rs) type and call `service.handle(&request, unix_millis)`. Rust parses the protocol, runs the transaction and encodes the response.
+For an HTTP server, enable `server` and `sqlite`. Pass your connection to [Service::new](../src/server/service.rs). Convert a request to the borrowed [Request](../src/server/http/mod.rs) type and call `service.handle(&request, unix_millis)`. Rust parses the protocol, runs the transaction and encodes the response.
 
 - On `Step::Send`, forward the status, headers and bytes. A response with a follow checkpoint starts SSE. Keep sending its subsequent chunks until the next checkpoint is absent.
 - On `Step::Wait`, release the connection. On a wakeup, timer or timeout, call `service.resume(path, checkpoint, unix_millis, timed_out)`. Drop the checkpoint when the client disconnects.
 - Use `service.transaction` to write application rows and append events together. A host that already owns the transaction can pass it directly to [Session::new](../src/server/mod.rs).
 
-[The Rust server tests](../tests/server.rs) exercise all three paths without JavaScript.
+[The Rust server tests](../tests/server) exercise all three paths without JavaScript.
 
 Add a path dependency. The registry package with the same name is a separate server.
 
@@ -20,7 +20,7 @@ durable-streams = { path = "../durable-streams", features = ["sqlite", "server"]
 rusqlite = "0.41.1"
 ```
 
-Run `cargo test --locked --all-features --test board` to verify the [note and event transaction](../tests/board.rs). Call `sqlite::install` once during migration. Open the stream inside the same transaction that updates application rows. Use `sqlite::open_at` with a Unix timestamp in milliseconds for a stream with expiry.
+Run `cargo test --locked --all-features --test storage board::` to verify the [note and event transaction](../tests/storage/board.rs). Call `sqlite::install` once during migration. Open the stream inside the same transaction that updates application rows. Use `sqlite::open_at` with a Unix timestamp in milliseconds for a stream with expiry.
 
 | Features            | What the host gets                                                                                                   |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------- |
@@ -77,7 +77,7 @@ A local wakeup tells readers to recheck SQLite. Each waiting reader also checks 
 
 ## Storage and limits
 
-Both adapters use [one schema](../src/schema.sql). Offsets are ordered boundaries within one stream. Use the returned offset as an opaque token. `Stream-Seq` ordering applies across the entire stream. Producer counters apply per producer and per stream. Each JSON array element occupies a position. A producer sequence covers the entire append.
+Both adapters use [one schema](../src/storage/sql/schema.sql). Offsets are ordered boundaries within one stream. Use the returned offset as an opaque token. `Stream-Seq` ordering applies across the entire stream. Producer counters apply per producer and per stream. Each JSON array element occupies a position. A producer sequence covers the entire append.
 
 The default request limit is 16 MiB. Pages stop after 512 records or 1 MiB of record data. A single larger record stays intact. Change these limits with `maxBodyBytes`, `pageRecords` and `pageBytes`. Long polls wait up to 15 seconds and recheck every second by default. Set the host's idle timeout above the polling timeout.
 

@@ -1,9 +1,9 @@
-use super::{
+use super::log::{COLUMNS, Metadata};
+use crate::server::{
     Database, Failure, Result, Session,
     db::{Columns, one},
-    log::{COLUMNS, Metadata},
+    http::wire::media_type,
     name,
-    wire::media_type,
 };
 use crate::{Append, Error, Format, Offset, Position};
 use alloc::{format, string::String, vec::Vec};

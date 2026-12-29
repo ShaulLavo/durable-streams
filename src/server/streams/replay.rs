@@ -1,6 +1,6 @@
 //! Bound a page before materializing its payloads. Fetching rows and then
 //! checking the byte limit could transfer hundreds of large blobs at once.
-use super::{
+use crate::server::{
     Database, Metadata, Result, Row, Session,
     db::{Columns, one},
 };
@@ -14,13 +14,6 @@ const LENGTHS: &str = "SELECT group_concat(n) FROM (
     SELECT length(body) AS n FROM ds_record
     WHERE stream=?1 AND position>?2 AND position<=?3 ORDER BY position)";
 
-const INHERITED_LENGTHS: &str = concat!(
-    include_str!("../chain.sql"),
-    "SELECT group_concat(n) FROM (
-       SELECT length(r.body) AS n FROM chain c JOIN ds_record r ON r.stream=c.id
-       WHERE r.position>max(?2,c.lo) AND r.position<=min(?3,c.hi) ORDER BY r.position)"
-);
-
 // JSON contains UTF-8 and no unescaped NUL. Never pass binary payloads through
 // SQLite text functions. The length vector preserves every message boundary.
 const JSON: &str = "SELECT group_concat(body,'') FROM (
@@ -29,7 +22,7 @@ const JSON: &str = "SELECT group_concat(body,'') FROM (
 impl<D: Database + ?Sized> Session<'_, D> {
     pub(super) fn range(&self, meta: &Metadata, after: i64, end: i64) -> Result<Vec<Row>> {
         let sql = if after < meta.inherited {
-            crate::sqlite_range::INHERITED
+            crate::storage::sql::INHERITED
         } else {
             LOCAL
         };
@@ -38,7 +31,7 @@ impl<D: Database + ?Sized> Session<'_, D> {
 
     fn lengths(&self, meta: &Metadata, after: i64, end: i64) -> Result<Vec<usize>> {
         let sql = if after < meta.inherited {
-            INHERITED_LENGTHS
+            crate::storage::sql::INHERITED_LENGTHS
         } else {
             LENGTHS
         };

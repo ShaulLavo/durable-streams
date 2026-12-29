@@ -4,7 +4,7 @@ Use the pinned Bun release in package.json, Node 24 or newer, and stable Rust.
 Run `bun install --frozen-lockfile` and `rustup target add thumbv7em-none-eabi`.
 Run `bun run check` before pushing.
 
-Keep the root library and protocol tests in Rust. Put every other language under `adapters/<runtime>/`, including its native bridge, tests, tooling and framework sources. Keep only framework directories under `examples/`.
+Keep the root library and its tests in Rust. Mirror the protocol, storage and server modules under `tests/`. Put every other language under `adapters/<runtime>/`, including its native bridge, tests, tooling and framework sources. Keep only framework directories under `examples/`.
 
 The pure Rust planner is heap-free without default features. The server uses alloc without std. No runtime, database, clock or socket belongs in a pure plan.
 Use one synchronous connection for all changes in a transaction. Wakeups are hints. Always replay persisted positions.
@@ -12,7 +12,7 @@ Follow never-nester. Limit nesting to three levels, avoid nested ternaries and p
 
 ## Verification map
 
-- Run `sh check.sh` for Rust features, examples, documentation and bare-metal builds.
+- Run `sh scripts/check.sh` for Rust features, examples, documentation and bare-metal builds.
 - Run `bun run build && bun run test` for the native ABI, host transactions and protocol integration.
 - Run `bun run conformance` for the full upstream suite on a disposable loopback server.
 - Run `bun run conformance:elysia` for the framework route and `bun run conformance:rust` for the standalone Axum stream host.

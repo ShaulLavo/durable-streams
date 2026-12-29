@@ -9,26 +9,20 @@ macro_rules! args {
 }
 
 mod db;
-mod frames;
 mod http;
-mod lifecycle;
-mod log;
-mod replay;
 #[cfg(feature = "sqlite")]
 mod service;
+mod streams;
 #[cfg(feature = "subscriptions")]
 pub mod subscriptions;
-mod wire;
 pub use db::{Bind, Database, Row, Value};
-pub use http::{Follow, Mode, Request, Response, Step};
-pub use lifecycle::{Create, Created, Expiry, Fork};
-pub use log::{Metadata, Page, Read, Write, Written};
+pub use http::{Follow, Headers, Mode, Request, Response, Step};
 #[cfg(feature = "sqlite")]
 pub use service::Service;
-pub use wire::Headers;
+pub use streams::{Create, Created, Expiry, Fork, Metadata, Page, Read, Write, Written};
 
 /// Run these statements once on the same database as the domain tables.
-pub const SCHEMA: &str = include_str!("../schema.sql");
+pub const SCHEMA: &str = crate::storage::sql::SCHEMA;
 
 /// A protocol rejection or a storage failure. Roll back the caller's transaction
 /// before constructing an HTTP response for a failed write.

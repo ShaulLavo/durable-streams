@@ -4,7 +4,7 @@ use rusqlite::{Connection, Transaction, params};
 
 /// Install the shared stream tables. The caller owns migration boundaries.
 pub fn install(db: &Connection) -> Result<(), Error> {
-    db.execute_batch(include_str!("../schema.sql"))?;
+    db.execute_batch(crate::storage::sql::SCHEMA)?;
     Ok(())
 }
 

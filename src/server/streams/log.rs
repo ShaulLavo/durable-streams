@@ -1,8 +1,8 @@
-use super::{
+use crate::server::{
     Bind, Database, Failure, Result, Row, Session,
     db::{Columns, one},
+    http::wire::media_type,
     index, name, owned,
-    wire::media_type,
 };
 use crate::{
     Append, AppendPlan, Batch, Error, Format, Head, Offset, Position, Producer, Receipt, Sequence,

@@ -1,6 +1,6 @@
 import { Database } from 'bun:sqlite'
-import { createDurableStreams } from '../src'
-import { board, producer, event } from './temp'
+import { createDurableStreams } from '../../src'
+import { board, producer, event } from './database'
 
 const filename = process.argv[2]
 if (!filename) throw new Error('Expected the application database')

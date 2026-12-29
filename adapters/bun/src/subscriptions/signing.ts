@@ -1,5 +1,5 @@
 import { createHash, createPublicKey, sign, type KeyObject } from 'node:crypto'
-import type { Delivery, Root } from '../planner'
+import type { Delivery, Root } from '../native'
 
 export interface Webhooks {
   key: KeyObject

@@ -43,7 +43,7 @@ impl<D: Database + ?Sized> Hub<'_, D> {
             "wake_stream": wake,
             "lease_ttl_ms": sub.lease,
             "description": sub.description,
-            "created_at": super::super::wire::rfc3339(sub.created)?,
+            "created_at": crate::server::http::wire::rfc3339(sub.created)?,
             "status": "active",
         });
         if sub.kind == Kind::Webhook {

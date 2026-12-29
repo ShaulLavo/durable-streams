@@ -1,4 +1,4 @@
-use crate::records::Records;
+use super::records::Records;
 use crate::{Error, Format, Page};
 use alloc::{string::ToString, vec::Vec};
 use serde_json::value::RawValue;
@@ -19,7 +19,7 @@ pub(super) fn records(input: &[u8]) -> Result<Records<'_>, Error> {
     ))
 }
 
-pub(super) fn array(rows: &[Vec<u8>]) -> Vec<u8> {
+pub(crate) fn array(rows: &[Vec<u8>]) -> Vec<u8> {
     let bytes: usize = rows.iter().map(Vec::len).sum();
     let mut out = Vec::with_capacity(bytes + rows.len().max(1) + 1);
     out.push(b'[');

@@ -16,9 +16,9 @@
     "build": "sh ../../scripts/with-rust.sh cargo build --locked -p durable-streams-node --release && bun scripts/build.ts",
     "test": "bun test ./tests",
     "bench": "bun run build && bun scripts/bench.ts",
-    "conformance": "bun scripts/conformance.ts",
-    "conformance:elysia": "bun scripts/conformance.ts --elysia",
-    "conformance:rust": "sh ../../scripts/with-rust.sh cargo build --locked -p streams-axum-example && bun scripts/native-conformance.ts",
+    "conformance": "bun scripts/conformance/bun.ts",
+    "conformance:elysia": "bun scripts/conformance/bun.ts --elysia",
+    "conformance:rust": "sh ../../scripts/with-rust.sh cargo build --locked -p streams-axum-example && bun scripts/conformance/axum.ts",
     "example:elysia": "bun run build && bun examples/elysia/main.ts",
     "check": "bun run build && bun run test && bun run conformance && bun scripts/consumer.ts"
   },

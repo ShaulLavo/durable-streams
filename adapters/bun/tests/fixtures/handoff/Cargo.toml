@@ -5,7 +5,7 @@ version = "0.1.0"
 publish = false
 
 [dependencies]
-durable-streams = { path = "../../../..", features = ["json", "sqlite"] }
+durable-streams = { path = "../../../../..", features = ["json", "sqlite"] }
 rusqlite = "0.41.1"
 
 [lints.rust]

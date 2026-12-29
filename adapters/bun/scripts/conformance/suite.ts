@@ -5,7 +5,7 @@ export function runSuite(baseUrl: string, host: 'bun' | 'native') {
       'node',
       fileURLToPath(new URL('vitest.mjs', import.meta.resolve('vitest/package.json'))),
       'run',
-      'scripts/official.test.ts',
+      'scripts/conformance/official.test.ts',
       '--reporter=verbose',
     ],
     {

@@ -74,7 +74,7 @@ impl Page {
         match self.format {
             Format::Binary => self.records.concat(),
             #[cfg(feature = "json")]
-            Format::Json => crate::json::array(&self.records),
+            Format::Json => crate::protocol::array(&self.records),
         }
     }
 }

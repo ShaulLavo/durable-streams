@@ -12,7 +12,7 @@ export {
   type Page,
   type Receipt,
 } from './model'
-export { pageBody } from './read'
+export { pageBody } from './page'
 
 export function createDurableStreams(db: Database, options: StreamOptions = {}) {
   return api(createStore(db, options))

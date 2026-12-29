@@ -1,5 +1,5 @@
-import type { Checkpoint, Reply, Step } from './planner'
-import type { Store } from './store'
+import type { Checkpoint, Reply, Step } from '../native'
+import type { Store } from '../store'
 
 interface Reader {
   store: Store

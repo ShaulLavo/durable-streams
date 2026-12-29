@@ -1,9 +1,8 @@
 /target/
-
+/adapters/bun/dist/
 node_modules/
+*.node
 /.oxlintrc.json
 /.oxfmtrc.json
-/dist/
-/adapters/bun/dist/
-*.node
+# Older local reference checkouts
 /references/

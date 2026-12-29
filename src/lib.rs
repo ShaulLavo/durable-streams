@@ -25,33 +25,18 @@
 extern crate alloc;
 
 mod error;
-#[cfg(feature = "json")]
-mod json;
-#[cfg(feature = "alloc")]
-mod memory;
-mod offset;
-mod plan;
-mod producer;
-mod records;
-#[cfg(any(feature = "server", feature = "sqlite"))]
-mod sqlite_range {
-    pub(crate) const INHERITED: &str =
-        concat!(include_str!("chain.sql"), include_str!("inherited.sql"));
-}
+mod protocol;
 #[cfg(feature = "server")]
 pub mod server;
-#[cfg(feature = "sqlite")]
-pub mod sqlite;
 #[cfg(feature = "alloc")]
-mod store;
-mod stream;
+mod storage;
 
 pub use error::Error;
+pub use protocol::{
+    Append, AppendPlan, Batch, Format, Head, Offset, Position, Producer, ReadPlan, Receipt,
+    Sequence, Text,
+};
+#[cfg(feature = "sqlite")]
+pub use storage::sqlite;
 #[cfg(feature = "alloc")]
-pub use memory::Memory;
-pub use offset::{Offset, Position};
-pub use plan::{AppendPlan, ReadPlan};
-pub use producer::{Producer, Sequence};
-#[cfg(feature = "alloc")]
-pub use store::{Page, Store, Stream};
-pub use stream::{Append, Batch, Format, Head, Receipt, Text};
+pub use storage::{Memory, Page, Store, Stream};
