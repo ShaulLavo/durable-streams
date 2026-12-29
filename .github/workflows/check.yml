@@ -1,0 +1,21 @@
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    uses: ShaulLavo/standards/.github/workflows/check.yml@e2090340e8ca475361763b977e4e694700650962 # v0.2.22
+    with:
+      toolchains: bun node rust
+      command: rustup target add thumbv7em-none-eabi && bun run check && bun run conformance:elysia

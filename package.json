@@ -20,7 +20,7 @@
     "format": "standards oxfmt --write && sh scripts/with-rust.sh cargo fmt --all && sh scripts/with-rust.sh rustfmt --edition 2024 scripts/bare.rs",
     "test": "bun test ./integration",
     "conformance": "bun scripts/conformance.ts",
-    "check:standards": "standards doctor && standards oxfmt --check && standards oxlint && standards suppressions && standards source && standards dupes && standards structure && standards knip && standards tsc && standards rust && standards codequality && standards audit",
+    "check:standards": "standards doctor && standards actionlint && standards oxfmt --check && standards oxlint && standards suppressions && standards source && standards dupes && standards structure && standards knip && standards tsc && standards rust && standards codequality && standards audit",
     "check": "sh scripts/with-rust.sh bun run check:standards && sh check.sh && bun run build && bun run test && bun run conformance && bun scripts/consumer.ts",
     "references": "sh scripts/references.sh",
     "conformance:elysia": "bun scripts/conformance.ts --elysia"
