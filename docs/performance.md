@@ -34,7 +34,7 @@ The earlier TypeScript implementation took 5.36 µs for an ordinary append in th
 
 ### Footprint
 
-The stripped release addon with subscriptions enabled measured 704,560 bytes on macOS ARM64 and 815,040 bytes on Linux x86-64. This is the native file alone. Bun and SQLite are supplied by the host.
+The stripped release addon with subscriptions enabled measured 704,560 bytes on macOS ARM64 and 815,168 bytes on Linux x86-64. This is the native file alone. Bun and SQLite are supplied by the host.
 
 The default Rust library has zero normal Cargo dependencies. The featureless binary planner also builds with no heap allocator. The server and subscription features require `alloc` and build for `thumbv7em-none-eabi`. The optional rusqlite driver, web frameworks and Node-API adapter use `std`.
 

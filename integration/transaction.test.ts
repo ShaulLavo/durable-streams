@@ -2,7 +2,7 @@ import { Database } from 'bun:sqlite'
 import { expect, test } from 'bun:test'
 import { drizzle } from 'drizzle-orm/bun-sqlite'
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
-import { createDurableStreams } from '../bun'
+import { createDurableStreams, type DurableStreams } from '../bun'
 import { board, event, producer, request, temporary } from './temp'
 
 const notes = sqliteTable('note', { id: integer().primaryKey(), body: text().notNull() })
@@ -62,18 +62,33 @@ test('a mid-batch SQLite failure rolls back the entire batch even when the host 
   expect(streams.append(board, '1', { producer }).duplicate).toBe(false)
 })
 
+async function commitDuringRead(filename: string, observer: DurableStreams) {
+  const writer = Bun.spawn([process.execPath, 'integration/commit.ts', filename], {
+    stdin: 'pipe',
+    stdout: 'pipe',
+    stderr: 'inherit',
+  })
+  try {
+    const ready = await writer.stdout.getReader().read()
+    expect(ready.value?.[0]).toBe(1)
+    const pending = observer.fetch(request('?live=long-poll&offset=now'))
+    await writer.stdin.write(Uint8Array.of(1))
+    await writer.stdin.end()
+    expect(await writer.exited).toBe(0)
+    return await pending
+  } finally {
+    if (writer.exitCode === null) writer.kill()
+    await writer.exited
+  }
+}
+
 test('restart before notification replays the commit once, including after a lost acknowledgement', async () => {
   using file = temporary()
   using reader = file.open()
   using initialized = prepare(reader)
   expect(initialized.read(board).rows).toHaveLength(0)
   using observer = createDurableStreams(reader, { recheckMs: 20, pollTimeoutMs: 4000 })
-  const pending = observer.fetch(request('?live=long-poll&offset=now'))
-  const writer = Bun.spawn([process.execPath, 'integration/commit.ts', file.filename], {
-    stderr: 'inherit',
-  })
-  expect(await writer.exited).toBe(0)
-  const response = await pending
+  const response = await commitDuringRead(file.filename, observer)
   expect(await response.text()).toBe('[' + event + ']')
   using db = file.open()
   using streams = createDurableStreams(db)
@@ -82,7 +97,7 @@ test('restart before notification replays the commit once, including after a los
   expect(retry.duplicate).toBe(true)
   expect(response.headers.get('Stream-Next-Offset')).toBe(retry.offset)
   expect(streams.read(board).rows).toHaveLength(1)
-})
+}, 30_000)
 
 test('a failure in the second insert group rolls back the first 64 rows and the closing receipt', () => {
   using db = new Database(':memory:')
