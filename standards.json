@@ -7,10 +7,11 @@
     "workspaces": {
       "adapters/bun": {
         "entry": ["tests/*.test.ts", "tests/fixtures/writer.ts"],
-        "project": ["src/**/*.ts", "scripts/**/*.ts", "tests/**/*.ts", "examples/**/*.ts"]
-      }
+        "project": ["src/**/*.ts", "scripts/**/*.ts", "tests/**/*.ts"]
+      },
+      "examples/elysia": { "project": ["src/**/*.ts"] }
     }
   },
-  "dupes": { "path": ["adapters/bun"], "minLines": 6, "minTokens": 60 },
-  "structure": { "projects": ["adapters/bun/tsconfig.json"] }
+  "dupes": { "path": ["adapters/bun", "examples/elysia"], "minLines": 6, "minTokens": 60 },
+  "structure": { "projects": ["adapters/bun/tsconfig.json", "examples/elysia/tsconfig.json"] }
 }

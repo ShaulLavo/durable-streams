@@ -2,21 +2,22 @@
   "name": "durable-streams-workspace",
   "private": true,
   "workspaces": [
-    "adapters/bun"
+    "adapters/bun",
+    "examples/elysia"
   ],
   "scripts": {
     "build": "bun run --cwd adapters/bun build",
     "test": "sh scripts/check.sh && bun run build && bun run --cwd adapters/bun test",
     "bench": "sh scripts/with-rust.sh cargo bench --locked --features server,sqlite --bench service",
     "format": "standards oxfmt --write && sh scripts/with-rust.sh cargo fmt --all && sh scripts/with-rust.sh rustfmt --edition 2024 tests/fixtures/bare.rs",
-    "check:standards": "standards doctor && standards actionlint && standards oxfmt --check && standards oxlint && standards suppressions && standards source && standards dupes && standards structure && standards knip && standards tsc && standards rust && standards codequality && standards audit",
+    "check:standards": "standards doctor && standards actionlint && standards oxfmt --check && standards oxlint && standards suppressions && standards source && standards dupes && standards structure && standards knip && standards tsc -p adapters/bun && standards tsc -p examples/elysia && standards rust && standards codequality && standards audit",
     "check": "sh scripts/with-rust.sh bun run check:standards && sh scripts/check.sh && bun run --cwd adapters/bun check",
     "references": "sh scripts/references.sh",
     "conformance": "bun run --cwd adapters/bun conformance",
     "conformance:rust": "bun run --cwd adapters/bun conformance:rust",
     "conformance:elysia": "bun run --cwd adapters/bun conformance:elysia",
     "example:axum": "sh scripts/with-rust.sh cargo run --locked -p streams-axum-example",
-    "example:elysia": "bun run --cwd adapters/bun example:elysia"
+    "example:elysia": "bun run --cwd examples/elysia start"
   },
   "devDependencies": {
     "@shaulavo/standards": "0.2.23"

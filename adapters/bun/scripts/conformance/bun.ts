@@ -1,4 +1,4 @@
-import { routes } from '../../examples/elysia/app'
+import { routes } from '../../../../examples/elysia/src/app'
 import { runSuite } from './suite'
 import { Database } from 'bun:sqlite'
 import { generateKeyPairSync } from 'node:crypto'

@@ -4,7 +4,7 @@ Use the pinned Bun release in package.json, Node 24 or newer, and stable Rust.
 Run `bun install --frozen-lockfile` and `rustup target add thumbv7em-none-eabi`.
 Run `bun run check` before pushing.
 
-Keep the root library and its tests in Rust. Mirror the protocol, storage and server modules under `tests/`. Put every other language under `adapters/<runtime>/`, including its native bridge, tests, tooling and framework sources. Keep only framework directories under `examples/`.
+Keep the root library and its tests in Rust. Mirror the protocol, storage and server modules under `tests/`. Keep each runtime’s reusable adapter, native bridge, tests and tooling in `adapters/<runtime>/`. Each `examples/<framework>/` directory must contain its own runnable source, manifest and README. Import the adapter through its public package.
 
 The pure Rust planner is heap-free without default features. The server uses alloc without std. No runtime, database, clock or socket belongs in a pure plan.
 Use one synchronous connection for all changes in a transaction. Wakeups are hints. Always replay persisted positions.

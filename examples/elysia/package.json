@@ -1,0 +1,17 @@
+{
+  "name": "streams-elysia-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "bun run --cwd ../../adapters/bun build && bun src/main.ts"
+  },
+  "dependencies": {
+    "@shaulavo/durable-streams": "workspace:*",
+    "drizzle-orm": "1.0.0-rc.6",
+    "elysia": "2.0.0-rc.13"
+  },
+  "devDependencies": {
+    "@types/bun": "1.5.0",
+    "typescript": "7.1.2"
+  }
+}

@@ -19,7 +19,6 @@
     "conformance": "bun scripts/conformance/bun.ts",
     "conformance:elysia": "bun scripts/conformance/bun.ts --elysia",
     "conformance:rust": "sh ../../scripts/with-rust.sh cargo build --locked -p streams-axum-example && bun scripts/conformance/axum.ts",
-    "example:elysia": "bun run build && bun examples/elysia/main.ts",
     "check": "bun run build && bun run test && bun run conformance && bun scripts/consumer.ts"
   },
   "devDependencies": {
@@ -27,7 +26,6 @@
     "@durable-streams/server-conformance-tests": "0.3.7",
     "@types/bun": "1.5.0",
     "drizzle-orm": "1.0.0-rc.6",
-    "elysia": "2.0.0-rc.13",
     "typescript": "7.1.2",
     "vitest": "4.1.12"
   }

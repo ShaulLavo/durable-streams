@@ -59,7 +59,7 @@ streams.create('/notes', { contentType: 'application/json' })
 
 Mount `streams.fetch` on authorized routes. Elysia 2 accepts `.all('/v1/stream/*', { parse: 'none' }, ({ request }) => streams.fetch(request))`. Use the full URL pathname as the stream key in direct calls. Only expose methods the current principal may use. Check read access to the source of a fork and write access to its destination. Restrict subscription administration and pattern membership to the appropriate tenant.
 
-Call `streams.append(path, body, { producer })` inside a synchronous transaction on the same Bun database. Use the same producer ID, epoch and sequence for a retry. Start a new producer epoch at sequence zero. A receipt is provisional until the outer transaction commits. Skip the application write on a duplicate. Throw on any failed application invariant to roll back both writes. See [the working example](../adapters/bun/examples/elysia/app.ts).
+Call `streams.append(path, body, { producer })` inside a synchronous transaction on the same Bun database. Use the same producer ID, epoch and sequence for a retry. Start a new producer epoch at sequence zero. A receipt is provisional until the outer transaction commits. Skip the application write on a duplicate. Throw on any failed application invariant to roll back both writes. See [the working example](../examples/elysia/src/app.ts).
 
 ```ts
 const save = db.transaction((id: number, text: string, producer: Producer) => {
