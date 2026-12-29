@@ -15,6 +15,8 @@ const save = db.transaction((text: string, producer: Producer) => {
 })
 ```
 
+Run `cargo run --locked -p streams-axum-example` to start the [standalone Rust HTTP host](examples/axum/src/main.rs) on a temporary loopback port.
+
 See the [complete Elysia and Drizzle example](examples/notes.ts) and [Rust example](examples/board.rs). Use this unpublished crate by path. The [crates.io binary](https://crates.io/crates/durable-streams) belongs to another project.
 
 ## Check a fresh checkout

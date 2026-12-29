@@ -1,0 +1,16 @@
+[package]
+name = "streams-axum-example"
+edition = "2024"
+version = "0.1.0"
+publish = false
+
+[dependencies]
+axum = { version = "0.8.9", default-features = false, features = ["http1", "tokio"] }
+durable-streams = { path = "../..", features = ["server", "sqlite"] }
+form_urlencoded = "1.2"
+futures-util = { version = "0.3", default-features = false }
+rusqlite = "0.41.1"
+tokio = { version = "1", features = ["macros", "net", "rt", "sync", "time"] }
+
+[lints.rust]
+unsafe_code = "forbid"

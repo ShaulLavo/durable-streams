@@ -46,7 +46,7 @@ harness = false
 required-features = ["json"]
 
 [workspace]
-members = ["native"]
+members = ["native", "examples/axum"]
 resolver = "3"
 
 [profile.release]

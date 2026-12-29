@@ -12,6 +12,7 @@ Follow never-nester. Limit nesting to three levels, avoid nested ternaries and p
 
 - Run `sh check.sh` for Rust features, examples, documentation and bare-metal builds.
 - Run `bun run build && bun run test` for the native ABI, host transactions and protocol integration.
-- Run `bun run conformance` for the upstream suite against a disposable loopback server.
+- Run `bun run conformance` for the full upstream suite on a disposable loopback server.
+- Run `bun run conformance:elysia` for the framework route and `bun run conformance:rust` for the standalone Axum stream host.
 - Run `bun scripts/consumer.ts` for an isolated install of the actual package.
 - Run `cargo bench --features json --bench plans` on an available benchmark host.

@@ -1,5 +1,5 @@
 import { routes } from '../examples/notes'
-import { fileURLToPath } from 'node:url'
+import { runSuite } from './suite'
 import { Database } from 'bun:sqlite'
 import { generateKeyPairSync } from 'node:crypto'
 import { createSubscribedStreams } from '../bun/subscriptions'
@@ -30,21 +30,7 @@ using streams = createSubscribedStreams(db, {
 const app = process.argv.includes('--elysia') ? routes(streams) : streams
 
 try {
-  const child = Bun.spawn(
-    [
-      'node',
-      fileURLToPath(new URL('vitest.mjs', import.meta.resolve('vitest/package.json'))),
-      'run',
-      'scripts/official.test.ts',
-      '--reporter=verbose',
-    ],
-    {
-      env: { ...process.env, CONFORMANCE_TEST_URL: server.url.origin, NO_COLOR: '1' },
-      stdout: 'inherit',
-      stderr: 'inherit',
-    },
-  )
-  process.exitCode = await child.exited
+  process.exitCode = await runSuite(server.url.origin, 'bun')
   if (background.length) throw new AggregateError(background, 'Unhandled background failures')
 } finally {
   await server.stop(true)

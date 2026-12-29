@@ -31,6 +31,12 @@ Run `cargo run --locked --all-features --example board` for an in-memory SQLite 
 
 An asynchronous host can call `Head::plan_append` with the prior producer state. Persist all records and the metadata from a write plan atomically. Re-plan if another writer commits first. On reads, use `Head::plan_read` and load exactly the requested rows under a consistent snapshot. Keep the last delivered offset across reconnects.
 
+### Run the standalone HTTP example
+
+Run `cargo run --locked -p streams-axum-example` from the repository root. The [Axum adapter](../examples/axum/src/main.rs) prints a loopback URL. The example owns an in-memory database. It uses a watch channel and a periodic storage check to resume [live responses](../examples/axum/src/live.rs).
+
+Run `bun run conformance:rust` to start a fresh instance, run the standard stream tests and stop it. The example omits the optional subscription routes. Both `bun run conformance` and `bun run conformance:elysia` include subscriptions. The web framework and Tokio belong to the separate example package.
+
 ## Bun
 
 Run `bun run build` on the target platform. Use a path dependency or install the local tarball from `npm pack --ignore-scripts`. The package contains the current platform's native addon. Keep it external when bundling a server.
