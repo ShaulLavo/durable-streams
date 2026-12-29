@@ -1,0 +1,39 @@
+{
+  "name": "@shaulavo/durable-streams",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Embedded Durable Streams with a Rust core and host-owned transactions",
+  "files": [
+    "bun",
+    "src/schema.sql",
+    "src/inherited.sql",
+    "dist/planner.node"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./bun/index.ts",
+    "./subscriptions": "./bun/subscriptions/index.ts"
+  },
+  "scripts": {
+    "build": "sh scripts/with-rust.sh cargo build --locked --release -p durable-streams-node && bun scripts/build.ts",
+    "bench": "bun run build && bun scripts/bench.ts",
+    "format": "standards oxfmt --write && sh scripts/with-rust.sh cargo fmt --all && sh scripts/with-rust.sh rustfmt --edition 2024 scripts/bare.rs",
+    "test": "bun test ./integration",
+    "conformance": "bun scripts/conformance.ts",
+    "check:standards": "standards doctor && standards oxfmt --check && standards oxlint && standards suppressions && standards source && standards dupes && standards structure && standards knip && standards tsc && standards rust && standards codequality && standards audit",
+    "check": "sh scripts/with-rust.sh bun run check:standards && sh check.sh && bun run build && bun run test && bun run conformance && bun scripts/consumer.ts",
+    "references": "sh scripts/references.sh",
+    "conformance:elysia": "bun scripts/conformance.ts --elysia"
+  },
+  "devDependencies": {
+    "@durable-streams/client": "0.2.7",
+    "@durable-streams/server-conformance-tests": "0.3.7",
+    "@shaulavo/standards": "0.2.22",
+    "@types/bun": "1.5.0",
+    "drizzle-orm": "1.0.0-rc.6",
+    "elysia": "2.0.0-rc.13",
+    "typescript": "7.1.2",
+    "vitest": "4.1.12"
+  },
+  "packageManager": "bun@1.5.0"
+}

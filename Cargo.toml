@@ -1,0 +1,61 @@
+[package]
+name = "durable-streams"
+version = "0.1.0"
+edition = "2024"
+description = "Embedded stream replay and append decisions with host-owned transactions"
+publish = false
+repository = "https://github.com/ShaulLavo/durable-streams"
+include = ["src/**", "tests/**", "examples/**", "benches/**", "/README.md"]
+
+[features]
+default = ["alloc"]
+alloc = []
+json = ["alloc", "dep:serde_json"]
+sqlite = ["alloc", "dep:rusqlite"]
+
+[dependencies]
+rusqlite = { version = "0.41.1", optional = true, features = ["fallible_uint"] }
+serde_json = { version = "1", default-features = false, features = [
+  "raw_value",
+  "alloc",
+], optional = true }
+
+[dev-dependencies]
+proptest = { version = "1", default-features = false, features = ["std"] }
+
+[[example]]
+name = "board"
+required-features = ["sqlite", "json"]
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+
+[[bench]]
+name = "plans"
+harness = false
+required-features = ["json"]
+
+[workspace]
+members = ["native"]
+resolver = "3"
+
+[profile.release]
+opt-level = 2
+lto = true
+codegen-units = 1
+strip = "symbols"
+
+# Keep the protocol and parser optimized for speed, and minimize the binding's dependencies.
+[profile.release.package."*"]
+opt-level = "z"
+
+[profile.release.package.serde_json]
+opt-level = 3
+
+[profile.release.package.durable-streams]
+opt-level = 3
+
+[[example]]
+name = "handoff"
+required-features = ["sqlite", "json"]

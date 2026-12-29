@@ -1,0 +1,16 @@
+{
+  "$schema": "./node_modules/@shaulavo/standards/config/standards.schema.json",
+  "minVersion": "0.2.22",
+  // Native artifacts, Rust build outputs and pinned upstream checkouts are generated locally.
+  "exclude": ["dist/**", "target/**", "references/**"],
+  "knip": {
+    "entry": ["scripts/*.ts", "integration/**/*.ts"],
+    "project": ["examples/*.ts", "bun/**/*.ts", "scripts/*.ts", "integration/**/*.ts"]
+  },
+  "dupes": {
+    "path": ["examples", "bun", "scripts", "integration"],
+    "minLines": 6,
+    "minTokens": 60
+  },
+  "structure": { "projects": ["tsconfig.json"] }
+}

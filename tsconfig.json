@@ -1,0 +1,5 @@
+{
+  "extends": "@shaulavo/standards/config/tsconfig/bun.json",
+  "compilerOptions": { "types": ["bun"], "noEmit": true },
+  "include": ["bun/**/*.ts", "scripts/*.ts", "integration/**/*.ts", "examples/*.ts"]
+}

@@ -1,0 +1,62 @@
+# Embed a stream
+
+Use a stream for ordered replay of committed changes. Keep the application database authoritative. The host owns transactions, permissions, clocks, network requests, and scheduling.
+
+## Rust
+
+Add a path dependency. The registry package with the same name is a separate server.
+
+```toml
+[dependencies]
+durable-streams = { path = "../durable-streams", features = ["sqlite", "json"] }
+rusqlite = "0.41.1"
+```
+
+Run `cargo run --locked --all-features --example board` for an in-memory SQLite example. Call `sqlite::install` once during migration. Open the stream inside the same transaction that updates application rows. Use `sqlite::open_at` with a Unix timestamp in milliseconds for a stream with expiry.
+
+| Features            | What the host gets                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------------ |
+| No default features | Heap-free binary planning, offsets, ordering, retries and closure with no dependencies     |
+| Default `alloc`     | Owned pages, a synchronous store trait and a memory store, still without `std`             |
+| `json`              | Borrowed JSON records, one-level batch flattening and JSON event framing using `alloc`     |
+| `sqlite`            | A host adapter for a borrowed rusqlite transaction. This feature requires `std` and SQLite |
+
+An asynchronous host can call `Head::plan_append` with the prior producer state. Persist all records and the metadata from a write plan atomically. Re-plan if another writer commits first. On reads, use `Head::plan_read` and load exactly the requested rows under a consistent snapshot. Keep the last delivered offset across reconnects.
+
+## Bun
+
+Run `bun run build` on the target platform. Use a path dependency or install the local tarball from `npm pack --ignore-scripts`. The package contains the current platform's native addon. Keep it external when bundling a server.
+
+```ts
+import { Database } from 'bun:sqlite'
+import { createDurableStreams } from '@shaulavo/durable-streams'
+
+using db = new Database('app.sqlite')
+db.exec('PRAGMA foreign_keys=ON')
+db.exec('PRAGMA journal_mode=WAL')
+db.exec('PRAGMA busy_timeout=5000')
+using streams = createDurableStreams(db)
+streams.create('/notes', { contentType: 'application/json' })
+```
+
+Mount `streams.fetch` on authorized routes. Elysia 2 accepts `.all('/v1/stream/*', { parse: 'none' }, ({ request }) => streams.fetch(request))`. Use the full URL pathname as the stream key in direct calls. Only expose methods the current principal may use. Check read access to the source of a fork and write access to its destination. Restrict subscription administration and pattern membership to the appropriate tenant.
+
+Call `streams.append(path, body, { producer })` inside a synchronous transaction on the same Bun database. Use the same producer ID, epoch and sequence for a retry. Start a new producer epoch at sequence zero. A receipt is provisional until the outer transaction commits. Skip the application write on a duplicate. Throw on any failed application invariant to roll back both writes. See [the working example](../examples/notes.ts).
+
+A local wakeup tells readers to recheck SQLite. Each waiting reader also checks storage periodically, so it can recover after a process exits or another writer commits. A reader at `now` resolves its starting point once. A live connection stays bound to its original stream ID. Dispose the adapter before closing the database.
+
+## Storage and limits
+
+Both adapters use [one schema](../src/schema.sql). Offsets are ordered boundaries within one stream. Use the returned offset as an opaque token. `Stream-Seq` ordering applies across the entire stream. Producer counters apply per producer and per stream. Each JSON array element occupies a position. A producer sequence covers the entire append.
+
+The default request limit is 16 MiB. Pages stop after 512 records or 1 MiB of record data. A single larger record stays intact. Change these limits with `maxBodyBytes`, `pageRecords` and `pageBytes`. Long polls wait up to 15 seconds and recheck every second by default. Set the host's idle timeout above the polling timeout.
+
+Forks reference immutable ancestor ranges. A partial binary boundary copies only the partial record. A deleted source remains until its last child disappears. Run `streams.collect(limit)` periodically to reclaim expired streams. An expired offset returns HTTP 410. Load a fresh application snapshot and resume from its matching offset.
+
+## Optional subscriptions
+
+Import `createSubscribedStreams` from `@shaulavo/durable-streams/subscriptions`. Supply the same database, the canonical absolute `baseUrl` for the stream root, and an `onError` callback. This entry point adds the reserved `__ds` routes and a periodic dispatcher. Use `tick()` to process pending work immediately.
+
+Create a JSON wake stream before registering a pull-wake worker. A webhook deployment supplies an Ed25519 private key through `webhooks.key` and a map of exact HTTPS destinations to trusted delivery functions. Keep the key stable across restarts. Publish previous public keys through `webhooks.previous` during rotation. Configure the host transport to restrict network destinations and redirects. Only enable `allowLocalDevelopment` in isolated local tests.
+
+A lease covers a single wake generation. Acknowledgements stop at the snapshot issued to that worker. An expired or released lease fences stale callbacks. Delivery can repeat, so make external effects idempotent.

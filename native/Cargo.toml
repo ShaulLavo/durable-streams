@@ -1,0 +1,24 @@
+[package]
+name = "durable-streams-node"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.98"
+build = "src/build.rs"
+description = "Synchronous Node-API bridge for the embedded Durable Streams planner"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+[dependencies]
+durable-streams = { path = "..", features = ["json"] }
+napi = { version = "3.18.0", default-features = false, features = ["napi6"] }
+napi-derive = "3.9.0"
+
+[build-dependencies]
+napi-build = "2.8.0"
+
+[lints.rust]
+unsafe_code = "deny"
