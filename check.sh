@@ -5,7 +5,7 @@ if ! command -v cargo >/dev/null && command -v rustup >/dev/null; then
 fi
 cargo fmt --all --check
 rustfmt --edition 2024 --check scripts/bare.rs
-for features in '' alloc json sqlite json,sqlite; do
+for features in '' alloc json sqlite json,sqlite server server,sqlite; do
   cargo test --quiet --locked --no-default-features --features "$features"
   cargo clippy --locked --no-default-features --features "$features" --all-targets -- -D warnings
 done
@@ -19,3 +19,4 @@ cargo build --locked --release --lib --target "$target" --no-default-features
 rustc --edition=2024 --crate-type=staticlib -C panic=abort -O --target "$target" \
   --extern "durable_streams=$out/libdurable_streams.rlib" scripts/bare.rs -o "$out/bare.a"
 cargo build --locked --release --lib --target "$target" --no-default-features --features json
+cargo build --locked --release --lib --target "$target" --no-default-features --features server

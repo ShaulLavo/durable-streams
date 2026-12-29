@@ -4,6 +4,14 @@ Use a stream for ordered replay of committed changes. Keep the application datab
 
 ## Rust
 
+For an HTTP server, enable `server` and `sqlite`. Pass your connection to [Service::new](../src/server/service.rs). Convert a request to the borrowed [Request](../src/server/http.rs) type and call `service.handle(&request, unix_millis)`. Rust parses the protocol, runs the transaction and encodes the response.
+
+- On `Step::Send`, forward the status, headers and bytes. A response with a follow checkpoint starts SSE. Keep sending its subsequent chunks until the next checkpoint is absent.
+- On `Step::Wait`, release the connection. On a wakeup, timer or timeout, call `service.resume(path, checkpoint, unix_millis, timed_out)`. Drop the checkpoint when the client disconnects.
+- Use `service.transaction` to write application rows and append events together. A host that already owns the transaction can pass it directly to [Session::new](../src/server/mod.rs).
+
+[The Rust server tests](../tests/server.rs) exercise all three paths without JavaScript.
+
 Add a path dependency. The registry package with the same name is a separate server.
 
 ```toml

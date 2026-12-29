@@ -33,6 +33,8 @@ mod offset;
 mod plan;
 mod producer;
 mod records;
+#[cfg(feature = "server")]
+pub mod server;
 #[cfg(feature = "sqlite")]
 pub mod sqlite;
 #[cfg(feature = "alloc")]

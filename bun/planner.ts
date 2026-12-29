@@ -1,45 +1,95 @@
 import { createRequire } from 'node:module'
-type Counters = Readonly<{ epoch: number; seq: number }>
-export type Producer = Counters & Readonly<{ id: string }>
-export type Decision = {
-  status: 200 | 204 | 400 | 403 | 409
-  tail: number
-  offset: string
-  ranges?: number[]
-  current?: number
-  expected?: number
+import type { AppendOptions, CreateOptions, Page, Receipt } from './model'
+import { StreamError } from './model'
+
+type Cell = string | number | null | Uint8Array
+export type Query = (sql: string, params: Cell[]) => (Cell | bigint)[][]
+interface Limits {
+  now: number
+  max: number
+  records: number
+  bytes: number
 }
+type Pair = [string, string]
+export interface Incoming {
+  method: string
+  path: string
+  url: string
+  headers: Pair[]
+  query: Pair[]
+}
+export interface Checkpoint {
+  id: number
+  after: number
+  cursor: string
+  events: boolean
+}
+export interface Reply {
+  status: number
+  headers: Pair[]
+  body: Uint8Array
+  follow?: Checkpoint
+  changed: boolean
+}
+export type Step = Reply | { wait: Checkpoint }
+type Reject = { status: number; error: string; headers: Pair[] }
+interface Created {
+  offset: string
+  created: boolean
+  closed: boolean
+  contentType: string
+}
+
 interface Planner {
-  planAppend(
-    body: Uint8Array,
-    tail: number,
-    json: boolean,
-    state?: {
-      initial: boolean
-      closed: boolean
-      closedBy?: string
-      seq?: string
-      lastSeq?: string
-      close: boolean
-      producer?: Producer
-      prior?: Counters
-    },
-  ): Decision
+  schema(): string
   wireOffset(index: number): string
-  planRead(
-    tail: number,
-    closed: boolean,
-    offset: string,
-    limit: number,
-  ): {
-    after: number
-    count: number
-    next: string
-    upToDate: boolean
-    closed: boolean
-  } | null
+  create(
+    query: Query,
+    s: Limits,
+    path: string,
+    options: CreateOptions,
+    body: Uint8Array,
+  ): Created | Reject
+  append(
+    query: Query,
+    s: Limits,
+    path: string,
+    options: AppendOptions,
+    body: Uint8Array,
+  ): Receipt | Reject
+  read(query: Query, s: Limits, path: string, offset: string): Page | Reject
+  remove(query: Query, s: Limits, path: string): boolean | Reject
+  collect(query: Query, s: Limits, limit: number): number | Reject
+  handle(query: Query, s: Limits, request: Incoming, body: Uint8Array): Step | Reject
+  resume(
+    query: Query,
+    s: Limits,
+    path: string,
+    checkpoint: Checkpoint,
+    timeout: boolean,
+  ): Step | Reject
 }
 
 const load = createRequire(import.meta.url)
-const planner: Planner = load('../dist/planner.node')
-export const { planRead, planAppend, wireOffset } = planner
+export const engine: Planner = load('../dist/planner.node')
+export const { wireOffset } = engine
+
+function rejected(value: unknown): value is Reject {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'error' in value &&
+    typeof value.error === 'string' &&
+    'status' in value &&
+    typeof value.status === 'number' &&
+    'headers' in value &&
+    Array.isArray(value.headers)
+  )
+}
+
+// Throw inside the transaction. A returned HTTP error would commit a partial batch.
+export function unwrap<T>(value: T | Reject): T {
+  if (rejected(value))
+    throw new StreamError(value.status, value.error, Object.fromEntries(value.headers))
+  return value
+}

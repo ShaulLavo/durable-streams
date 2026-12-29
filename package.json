@@ -5,8 +5,6 @@
   "description": "Embedded Durable Streams with a Rust core and host-owned transactions",
   "files": [
     "bun",
-    "src/schema.sql",
-    "src/inherited.sql",
     "dist/planner.node"
   ],
   "type": "module",

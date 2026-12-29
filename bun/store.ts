@@ -1,16 +1,13 @@
 import type { Database } from 'bun:sqlite'
-import { append } from './append'
-import { create } from './create'
 import type { AppendOptions, Body, CreateOptions, StreamOptions } from './model'
 import { bytes, integer, StreamError } from './model'
-import { read } from './read'
-import { collect, lookup, remove } from './retention'
-import { install } from './schema'
+import { engine, unwrap, type Checkpoint, type Incoming, type Query } from './planner'
 import { createWakeups } from './wake'
 
-function positive(n: number) {
-  if (integer(n) < 1 || n > 2147483647) throw new RangeError('Expected a positive 32-bit limit')
-  return n
+function positive(value: number) {
+  if (integer(value) < 1 || value > 2147483647)
+    throw new RangeError('Expected a positive 32-bit limit')
+  return value
 }
 
 function busySnapshot(error: unknown) {
@@ -18,100 +15,99 @@ function busySnapshot(error: unknown) {
   return error.code === 'SQLITE_BUSY_SNAPSHOT' || error.code === 'SQLITE_BUSY'
 }
 
+function transaction<T>(db: Database, mode: 'read' | 'write', run: () => T) {
+  const tx = db.transaction(run)
+  if (mode === 'write') return tx.immediate()
+  try {
+    return tx.deferred()
+  } catch (error) {
+    if (db.inTransaction || !busySnapshot(error)) throw error
+    return tx.immediate()
+  }
+}
+
 export function createStore(db: Database, options: StreamOptions) {
   const now = options.now ?? Date.now
   const max = positive(options.maxBodyBytes ?? 16 * 1024 * 1024)
-  const limits = {
-    bytes: positive(options.pageBytes ?? 1024 * 1024),
-    records: positive(options.pageRecords ?? 512),
-  }
+  const records = positive(options.pageRecords ?? 512)
+  const size = positive(options.pageBytes ?? 1024 * 1024)
   const recheck = positive(options.recheckMs ?? 1000)
-  const timeout = positive(options.pollTimeoutMs ?? 15_000)
+  const timeout = positive(options.pollTimeoutMs ?? 15000)
+  const root = options.root ?? '/'
   const wake = createWakeups()
-  install(db)
+  const query: Query = (sql, params) => db.query(sql).values(...params)
+  db.transaction(() => db.exec(engine.schema())).immediate()
 
-  function active() {
+  function settings() {
     if (wake.signal.aborted) throw new StreamError(503, 'Stream adapter disposed')
+    return { now: now(), max, records, bytes: size }
   }
-
   function ready() {
-    active()
     if (db.inTransaction) throw new StreamError(503, 'Connection inside a host transaction')
   }
-
   function changed(path: string) {
     if (!db.inTransaction) return wake.notify(path)
     queueMicrotask(() => {
       if (!wake.signal.aborted && !db.inTransaction) wake.notify(path)
     })
   }
-
-  const put = db.transaction((path: string, config: CreateOptions, data: Uint8Array) =>
-    create(db, path, config, data, now()),
-  )
-  const post = db.transaction((path: string, data: Uint8Array, config: AppendOptions) => {
-    const at = now()
-    return append(db, lookup(db, path, at), data, config, at)
-  })
-  const page = db.transaction((path: string, offset: string, expectedId?: number) =>
-    read(db, path, offset, limits, now(), expectedId),
-  )
-  const drop = db.transaction((path: string) => remove(db, lookup(db, path, now())))
-  const sweep = db.transaction((limit: number) => collect(db, now(), limit))
-
-  function createStream(path: string, config: CreateOptions = {}) {
-    active()
-    const result = put.immediate(path, config, bytes(config.body ?? '', max))
+  function create(path: string, options: CreateOptions = {}) {
+    const data = bytes(options.body ?? '', max)
+    const result = transaction(db, 'write', () =>
+      unwrap(engine.create(query, settings(), path, options, data)),
+    )
     if (result.created) changed(path)
     return result
   }
-
-  function appendTo(path: string, input: Body, config: AppendOptions = {}) {
-    active()
-    const result = post.immediate(path, bytes(input, max), config)
+  const appendTx = db.transaction((path: string, options: AppendOptions, data: Uint8Array) =>
+    unwrap(engine.append(query, settings(), path, options, data)),
+  )
+  function append(path: string, body: Body, options: AppendOptions = {}) {
+    const data = bytes(body, max)
+    const result = appendTx.immediate(path, options, data)
     if (!result.duplicate) changed(path)
     return result
   }
-
-  function readPage(path: string, offset = '-1') {
-    active()
-    return executeRead(path, offset)
+  function read(path: string, offset = '-1') {
+    return transaction(db, 'read', () => unwrap(engine.read(query, settings(), path, offset)))
   }
-
-  function executeRead(path: string, offset: string, id?: number) {
-    try {
-      return page.deferred(path, offset, id)
-    } catch (error) {
-      if (db.inTransaction || !busySnapshot(error)) throw error
-      return page.immediate(path, offset, id)
-    }
-  }
-
-  function deleteStream(path: string) {
-    active()
-    drop.immediate(path)
+  function remove(path: string) {
+    transaction(db, 'write', () => unwrap(engine.remove(query, settings(), path)))
     changed(path)
   }
-
-  function gc(limit = 256) {
-    active()
-    return sweep.immediate(limit)
+  function collect(limit = 256) {
+    return transaction(db, 'write', () =>
+      unwrap(engine.collect(query, settings(), positive(limit))),
+    )
   }
-
+  function handle(request: Incoming, body: Uint8Array) {
+    ready()
+    const mode = request.method === 'GET' || request.method === 'HEAD' ? 'read' : 'write'
+    const step = transaction(db, mode, () =>
+      unwrap(engine.handle(query, settings(), request, body)),
+    )
+    if ('changed' in step && step.changed) changed(request.path)
+    return step
+  }
+  function resume(path: string, previous: Checkpoint, timedOut: boolean) {
+    ready()
+    return transaction(db, 'read', () =>
+      unwrap(engine.resume(query, settings(), path, previous, timedOut)),
+    )
+  }
   return {
-    create: createStream,
-    append: appendTo,
-    read: readPage,
-    resume: executeRead,
-    delete: deleteStream,
-    collect: gc,
-    metadata: (path: string) => lookup(db, path, now()),
-    ready,
-    wake,
-    recheck,
+    create,
+    append,
+    read,
+    delete: remove,
+    collect,
+    handle,
+    resume,
     timeout,
+    recheck,
+    wake,
     max,
+    root,
   }
 }
-
 export type Store = ReturnType<typeof createStore>

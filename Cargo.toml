@@ -9,11 +9,14 @@ include = ["src/**", "tests/**", "examples/**", "benches/**", "/README.md"]
 
 [features]
 default = ["alloc"]
+server = ["json", "dep:time", "dep:base64"]
 alloc = []
 json = ["alloc", "dep:serde_json"]
 sqlite = ["alloc", "dep:rusqlite"]
 
 [dependencies]
+time = { version = "0.3.55", default-features = false, features = ["parsing"], optional = true }
+base64 = { version = "0.22.1", default-features = false, features = ["alloc"], optional = true }
 rusqlite = { version = "0.41.1", optional = true, features = ["fallible_uint"] }
 serde_json = { version = "1", default-features = false, features = [
   "raw_value",

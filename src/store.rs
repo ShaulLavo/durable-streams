@@ -64,6 +64,11 @@ impl Page {
         self.records.is_empty() && !self.closed
     }
 
+    /// Move the page's record buffers into a host without cloning them.
+    pub fn into_records(self) -> Vec<Vec<u8>> {
+        self.records
+    }
+
     /// Response body for an ordinary successful catch-up read.
     pub fn body(&self) -> Vec<u8> {
         match self.format {

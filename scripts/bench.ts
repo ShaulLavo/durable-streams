@@ -1,7 +1,6 @@
 import { Database } from 'bun:sqlite'
 import { statSync } from 'node:fs'
 import { createDurableStreams, pageBody } from '../bun'
-import { planAppend } from '../bun/planner'
 
 const count = 20_000
 const name = '/v1/stream/board'
@@ -20,12 +19,6 @@ function measure(label: string, operations: number, run: () => number) {
   process.stdout.write(
     `${label}: ${ns} ns/op, ${cpuNs} cpu ns/op, ${Math.round((1e9 * operations) / elapsed)} ops/s\n`,
   )
-}
-
-function native(n: number) {
-  let records = 0
-  for (let i = 0; i < n; i++) records += planAppend(data, 0, true).tail
-  return records
 }
 
 using db = new Database(':memory:')
@@ -56,9 +49,7 @@ function replay(path: string) {
 process.stdout.write(
   `Bun ${Bun.version} ${process.platform}/${process.arch}, ${statSync('dist/planner.node').size} bytes, in-memory SQLite\n`,
 )
-native(10_000)
 fill('/warmup', 2_000)
 replay('/warmup')
-measure('native JSON plan', count * 10, () => native(count * 10))
 measure('SQLite JSON append and commit', count, () => fill(name, count))
 measure('SQLite replay and encode', count, () => replay(name))

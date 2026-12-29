@@ -3,16 +3,17 @@ import { handle } from './http'
 import type { StreamOptions } from './model'
 import { createStore } from './store'
 
-export type { Producer } from './planner'
 export {
   StreamError,
   type AppendOptions,
   type CreateOptions,
   type StreamOptions,
   type Fork,
+  type Producer,
+  type Page,
+  type Receipt,
 } from './model'
-export { pageBody, type Page } from './read'
-export type { Receipt } from './append'
+export { pageBody } from './read'
 
 export function createDurableStreams(db: Database, options: StreamOptions = {}) {
   const store = createStore(db, options)

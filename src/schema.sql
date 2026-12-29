@@ -31,3 +31,12 @@ CREATE TABLE IF NOT EXISTS ds_writer (
   seq INTEGER NOT NULL CHECK (seq BETWEEN 0 AND 9007199254740991),
   PRIMARY KEY(stream,writer)
 ) WITHOUT ROWID, STRICT;
+
+-- A single unsequenced append can insert from the current head in one statement.
+-- Batch commits already advanced their head before inserting the records.
+CREATE TRIGGER IF NOT EXISTS ds_advance_tail AFTER INSERT ON ds_record
+WHEN NEW.position = NEW.batchEnd
+BEGIN
+  UPDATE ds_log SET tail=NEW.position
+  WHERE id=NEW.stream AND tail=NEW.position-1 AND closed=0 AND deleted=0;
+END;

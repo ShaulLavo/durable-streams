@@ -16,7 +16,7 @@ function context(db: Database, options: SubscriptionOptions, signal: AbortSignal
   if (options.webhooks && options.webhooks.key.type !== 'private')
     throw new TypeError('Expected a signing key')
   keyset(options.webhooks)
-  const streams = createDurableStreams(db, options)
+  const streams = createDurableStreams(db, { ...options, root: url.pathname })
   installSubscriptions(db)
   return {
     db,

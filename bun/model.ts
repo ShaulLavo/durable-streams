@@ -1,4 +1,23 @@
-import type { Producer } from './planner'
+export interface Producer {
+  id: string
+  epoch: number
+  seq: number
+}
+export interface Receipt {
+  offset: string
+  closed: boolean
+  duplicate: boolean
+  producerSeq?: number
+}
+export interface Page {
+  id: number
+  contentType: string
+  after: number
+  rows: Uint8Array[]
+  next: string
+  upToDate: boolean
+  closed: boolean
+}
 
 export type Body = Uint8Array | string
 
@@ -30,31 +49,8 @@ export interface StreamOptions {
   pageRecords?: number
   pollTimeoutMs?: number
   recheckMs?: number
+  root?: string
   now?: () => number
-}
-
-export interface Head {
-  id: number
-  path: string
-  mime: string
-  earliest: number
-  tail: number
-  closed: number
-  closedBy: string | null
-  lastSeq: string | null
-  ttl: number | null
-  expires: number | null
-  parent: number | null
-  anchor: string | null
-  sub: number
-  inherited: number
-  deleted: number
-}
-
-export interface EventRow {
-  position: number
-  body: Uint8Array
-  batchEnd: number
 }
 
 export class StreamError extends Error {
@@ -68,30 +64,13 @@ export class StreamError extends Error {
   }
 }
 
-export function invalid(message: string): never {
+function invalid(message: string): never {
   throw new StreamError(400, message)
-}
-
-export function checkName(path: string) {
-  if (!path.startsWith('/') || /[?#\0]/u.test(path)) invalid('Expected a URL pathname')
-  return path
 }
 
 export function integer(value: number) {
   if (!Number.isSafeInteger(value) || value < 0) invalid('Expected a non-negative safe integer')
   return value
-}
-
-export function decimal(value: string) {
-  if (!/^(?:0|[1-9]\d*)$/u.test(value)) invalid('Invalid decimal')
-  return integer(Number(value))
-}
-
-export function mediaType(value: string) {
-  const mime = value.split(';', 1)[0]?.trim().toLowerCase()
-  if (!mime || !/^[\w!#$%&'*+.^`|~-]+\/[\w!#$%&'*+.^`|~-]+$/u.test(mime))
-    invalid('Invalid media type')
-  return mime
 }
 
 export function bytes(input: Body, limit: number) {

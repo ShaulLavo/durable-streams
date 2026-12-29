@@ -1,78 +1,37 @@
-import { cursor, headers } from './headers'
-import type { Page } from './read'
-import { pageBody } from './read'
+import type { Checkpoint, Reply, Step } from './planner'
 import type { Store } from './store'
 
-export interface Reader {
+interface Reader {
   store: Store
   path: string
   signal: AbortSignal
 }
 
-function advance(reader: Reader, previous: Page) {
-  const { store, path, signal } = reader
-  signal.throwIfAborted()
-  store.ready()
-  return store.resume(path, previous.next, previous.id)
-}
-
-export async function poll(reader: Reader, page: Page) {
-  const { store, path, signal } = reader
+async function deliver({ store, path, signal }: Reader, first: Step): Promise<Reply> {
   const deadline = performance.now() + store.timeout
-  let next = page
-  while (!next.closed && !next.rows.length) {
-    const delay = Math.min(deadline - performance.now(), store.recheck)
-    if (delay <= 0) break
-    await store.wake.wait(path, delay, signal)
-    next = advance(reader, next)
+  let step = first
+  while ('wait' in step) {
+    const delay = Math.min(store.recheck, deadline - performance.now())
+    if (delay > 0) await store.wake.wait(path, delay, signal)
+    signal.throwIfAborted()
+    step = store.resume(path, step.wait, performance.now() >= deadline)
   }
-  return next
+  return step
 }
 
-function binary(type: string) {
-  return type !== 'application/json' && !type.startsWith('text/')
-}
-
-function frame(page: Page, streamCursor: string) {
-  const control = JSON.stringify({
-    streamNextOffset: page.next,
-    streamCursor: page.closed ? undefined : streamCursor,
-    upToDate: page.upToDate || undefined,
-    streamClosed: page.closed || undefined,
-  })
-  const checkpoint = `event: control\ndata:${control}\n\n`
-  if (!page.rows.length) return checkpoint
-  const body = pageBody(page)
-  const data = binary(page.contentType)
-    ? Buffer.from(body.buffer, body.byteOffset, body.byteLength).toString('base64')
-    : new TextDecoder()
-        .decode(body)
-        .replaceAll(/^ /gmu, '  ')
-        .replaceAll(/\r\n|\r|\n/gu, '\ndata:')
-  return `event: data\ndata:${data}\n\n${checkpoint}`
-}
-
-async function nextFrame(reader: Reader, previous: Page) {
-  const page = advance(reader, previous)
-  if (page.rows.length || page.closed) return page
-  return poll(reader, page)
-}
-
-function eventBody(reader: Reader, initial: Page, previous: string | null) {
+function events(reader: Reader, initial: Reply) {
   const cancelled = new AbortController()
   const signal = AbortSignal.any([reader.signal, cancelled.signal])
-  const active = { ...reader, signal }
-  const encoder = new TextEncoder()
-  let page = initial
-  let first = true
-  let token = cursor(previous)
+  const { store, path } = reader
+  let previous: Checkpoint | undefined
   async function pull(controller: ReadableStreamDefaultController<Uint8Array>) {
-    if (!first) page = await nextFrame(active, page)
-    if (signal.aborted) return controller.close()
-    controller.enqueue(encoder.encode(frame(page, token)))
-    if (page.closed) controller.close()
-    token = cursor(token)
-    first = false
+    signal.throwIfAborted()
+    const step = previous ? store.resume(path, previous, false) : initial
+    const chunk = await deliver({ store, path, signal }, step)
+    if (signal.aborted) return
+    controller.enqueue(chunk.body)
+    previous = chunk.follow
+    if (!previous) controller.close()
   }
   return new ReadableStream<Uint8Array>(
     { pull, cancel: () => cancelled.abort() },
@@ -80,10 +39,9 @@ function eventBody(reader: Reader, initial: Page, previous: string | null) {
   )
 }
 
-export function events(reader: Reader, first: Page, previous: string | null) {
-  const output = headers('text/event-stream')
-  output.set('Cache-Control', 'no-cache, no-transform')
-  output.set('X-Accel-Buffering', 'no')
-  if (binary(first.contentType)) output.set('Stream-SSE-Data-Encoding', 'base64')
-  return new Response(eventBody(reader, first, previous), { headers: output })
+export async function response(reader: Reader, step: Step) {
+  const reply = await deliver(reader, step)
+  const { status, headers, body } = reply
+  if (reply.follow) return new Response(events(reader, reply), { status, headers })
+  return new Response(body.byteLength ? body : null, { status, headers })
 }
