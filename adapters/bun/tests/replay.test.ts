@@ -1,7 +1,7 @@
 import * as fc from '@shaulavo/standards/dist/fast-check.js'
 import { Database } from 'bun:sqlite'
 import { expect, test } from 'bun:test'
-import { createDurableStreams, type DurableStreams } from '../bun'
+import { createDurableStreams, type DurableStreams } from '../src'
 
 function replay(streams: DurableStreams, expected: number) {
   const records: Uint8Array[] = []

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { createDurableStreams, pageBody } from '../bun'
+import { createDurableStreams, pageBody } from '../src'
 import { producer, temporary } from './temp'
 
 test('Bun and Rust share records, ordering, fork boundaries, expiry and retry state', async () => {
@@ -17,14 +17,13 @@ test('Bun and Rust share records, ordering, fork boundaries, expiry and retry st
   const run = Bun.spawn(
     [
       'sh',
-      'scripts/with-rust.sh',
+      '../../scripts/with-rust.sh',
       'cargo',
       'run',
       '--locked',
       '--quiet',
-      '--all-features',
-      '--example',
-      'handoff',
+      '-p',
+      'streams-handoff',
       '--',
       file.filename,
     ],

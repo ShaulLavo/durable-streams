@@ -1,6 +1,6 @@
 import { Database } from 'bun:sqlite'
 import { expect, test } from 'bun:test'
-import { createNotes } from '../examples/notes'
+import { createNotes } from '../examples/elysia/app'
 import { producer, request } from './temp'
 
 test('a retried Drizzle edit cannot overwrite a later edit', async () => {

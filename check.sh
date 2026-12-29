@@ -12,7 +12,6 @@ done
 cargo clippy --locked --workspace --all-features --all-targets -- -D warnings
 RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-default-features --no-deps
 RUSTDOCFLAGS="-D warnings" cargo doc --locked --all-features --no-deps
-cargo run --locked --example board --all-features
 target=thumbv7em-none-eabi
 out="${CARGO_TARGET_DIR:-target}/$target/release"
 cargo build --locked --release --lib --target "$target" --no-default-features

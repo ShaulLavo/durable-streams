@@ -1,5 +1,5 @@
 import { Database } from 'bun:sqlite'
-import { createDurableStreams } from '../bun'
+import { createDurableStreams } from '../src'
 import { board, producer, event } from './temp'
 
 const filename = process.argv[2]

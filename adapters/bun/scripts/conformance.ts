@@ -1,8 +1,8 @@
-import { routes } from '../examples/notes'
+import { routes } from '../examples/elysia/app'
 import { runSuite } from './suite'
 import { Database } from 'bun:sqlite'
 import { generateKeyPairSync } from 'node:crypto'
-import { createSubscribedStreams } from '../bun/subscriptions'
+import { createSubscribedStreams } from '../src/subscriptions'
 
 using db = new Database(':memory:')
 const server = Bun.serve({

@@ -1,7 +1,7 @@
 import { stream } from '@durable-streams/client'
 import { Database } from 'bun:sqlite'
 import { expect, test } from 'bun:test'
-import { createDurableStreams } from '../bun'
+import { createDurableStreams } from '../src'
 import { board } from './temp'
 
 test('official client catches up over multiple pages then receives a live close', async () => {

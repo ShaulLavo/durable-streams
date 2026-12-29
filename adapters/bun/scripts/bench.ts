@@ -1,6 +1,6 @@
 import { Database } from 'bun:sqlite'
 import { statSync } from 'node:fs'
-import { createDurableStreams, pageBody } from '../bun'
+import { createDurableStreams, pageBody } from '../src'
 
 const count = 20_000
 const name = '/v1/stream/board'

@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   check:
-    uses: ShaulLavo/standards/.github/workflows/check.yml@e2090340e8ca475361763b977e4e694700650962 # v0.2.22
+    uses: ShaulLavo/standards/.github/workflows/check.yml@e3bfd4b67e03358e94021c851e67ef50b3a6531a # v0.2.23
     with:
       toolchains: bun node rust
       command: rustup target add thumbv7em-none-eabi && bun run check && bun run conformance:elysia && bun run conformance:rust

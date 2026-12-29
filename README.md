@@ -11,9 +11,18 @@ let request = Request { method: "PUT", path: "/boards/42", url: "/boards/42", ..
 let step = server.handle(&request, 0)?;
 ```
 
-[Service](src/server/service.rs) manages SQLite. Use [Session](src/server/mod.rs) for a transaction you already own. Your HTTP adapter forwards the response or waits and resumes from the returned checkpoint. [Run the Axum example](examples/axum/src/main.rs) with `cargo run --locked -p streams-axum-example`.
+[Service](src/server/service.rs) manages SQLite. Use [Session](src/server/mod.rs) for a transaction you already own. Your HTTP adapter forwards the response or waits and resumes from the returned checkpoint.
 
-The core builds without `std`. Binary plans also work without an allocator. See the [feature table and host guide](docs/embedding.md), [Elysia and Drizzle example](examples/notes.ts), [measurements](docs/performance.md), and [reference implementations](docs/references.md).
+The core builds without `std`. Binary plans also work without an allocator. See the [feature table and host guide](docs/embedding.md), [measurements](docs/performance.md), and [reference implementations](docs/references.md).
+
+The [Bun adapter](adapters/bun) contains the native binding, TypeScript package, and JavaScript runtime tests. The Rust crate builds and tests with Cargo alone.
+
+## Examples
+
+| Framework                 | Runtime          | Start from this directory                    |
+| ------------------------- | ---------------- | -------------------------------------------- |
+| [Axum](examples/axum)     | Rust             | `cargo run --locked -p streams-axum-example` |
+| [Elysia](examples/elysia) | Bun with Drizzle | `bun run example:elysia`                     |
 
 ## Verify
 

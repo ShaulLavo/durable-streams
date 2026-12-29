@@ -154,3 +154,109 @@ fn terminal_webhook_ack_only_covers_the_delivered_snapshot() -> Result<()> {
     ));
     Ok(())
 }
+
+const WORK: &str = "/log/events/team";
+const CLAIM: &str = "/log/__ds/subscriptions/changes/claim";
+const ACK: &str = "/log/__ds/subscriptions/changes/ack";
+const RELEASE: &str = "/log/__ds/subscriptions/changes/release";
+const SECOND: &str = "test-only-different-worker-secret-000";
+
+fn pull_worker() -> Result<Service> {
+    let mut service = worker()?;
+    let config =
+        r#"{"type":"pull-wake","pattern":"events/**","wake_stream":"wake","lease_ttl_ms":1000}"#;
+    service.transaction(0, |_, s| {
+        s.create(
+            WORK,
+            Create {
+                body: b"history",
+                ..Create::default()
+            },
+        )?;
+        let hub = s.subscriptions(Mount::new(BASE, ROOT));
+        assert_eq!(hub.control(&call("PUT", SUB, config), "")?.status, 201);
+        assert!(hub.due()?.is_empty());
+        s.append(WORK, Append::data(b"one").into())?;
+        Ok(())
+    })?;
+    Ok(service)
+}
+
+fn reserve(service: &mut Service, at: i64, wake: &str, token: &str) -> Result<Value> {
+    let claim = service.transaction(at, |_, s| {
+        let hub = s.subscriptions(Mount::new(BASE, ROOT));
+        assert!(matches!(
+            hub.prepare("changes", wake, "")?,
+            Some(Wake::Pull(_))
+        ));
+        hub.control(&call("POST", CLAIM, r#"{"worker":"test"}"#), token)
+    })?;
+    assert_eq!(claim.status, 200);
+    Ok(serde_json::from_slice(&claim.body)?)
+}
+
+fn confirm(
+    service: &mut Service,
+    at: i64,
+    path: &str,
+    info: &Value,
+    token: &str,
+) -> Result<durable_streams::server::Response> {
+    let content = info.to_string();
+    let auth = format!("Bearer {token}");
+    let request = Request {
+        headers: &[("Authorization", &auth)],
+        ..call("POST", path, &content)
+    };
+    let result = service.transaction(at, |_, s| {
+        s.subscriptions(Mount::new(BASE, ROOT))
+            .control(&request, "")
+    });
+    match result {
+        Ok(response) => Ok(response),
+        Err(failure) => Ok(failure.into_control_response()?),
+    }
+}
+
+#[test]
+fn a_worker_cannot_acknowledge_later_appends_outside_its_claim() -> Result<()> {
+    let mut service = pull_worker()?;
+    let first = reserve(&mut service, 1, "w1", TOKEN)?;
+    let latest = service.transaction(2, |_, s| s.append(WORK, Append::data(b"two").into()))?;
+    let mut ack = json!({
+        "generation":first["generation"], "wake_id":first["wake_id"], "done":true,
+        "acks":[{"stream":"events/team","offset":latest.receipt.tail.to_string()}]
+    });
+    assert_eq!(confirm(&mut service, 3, ACK, &ack, TOKEN)?.status, 400);
+    ack["acks"][0]["offset"] = first["streams"][0]["tail_offset"].clone();
+    let result = confirm(&mut service, 4, ACK, &ack, TOKEN)?;
+    let body: Value = serde_json::from_slice(&result.body)?;
+    assert_eq!(body, json!({"ok":true,"next_wake":true}));
+    let next = reserve(&mut service, 5, "w2", SECOND)?;
+    assert_eq!(next["generation"], 2);
+    assert_eq!(confirm(&mut service, 6, ACK, &ack, TOKEN)?.status, 409);
+    Ok(())
+}
+
+#[test]
+fn expired_leases_are_fenced_across_service_restart() -> Result<()> {
+    let mut service = pull_worker()?;
+    let old = reserve(&mut service, 1, "w1", TOKEN)?;
+    let mut service = Service::new(service.into_connection())?;
+    let next = reserve(&mut service, 1002, "w2", SECOND)?;
+    assert_eq!(next["generation"], 2);
+    assert_eq!(
+        confirm(&mut service, 1003, RELEASE, &old, TOKEN)?.status,
+        409
+    );
+    assert_eq!(
+        confirm(&mut service, 1003, RELEASE, &next, TOKEN)?.status,
+        401
+    );
+    service.transaction(1003, |_, s| {
+        let page = s.read("/log/wake", durable_streams::server::Read::default())?;
+        assert_eq!(page.data.records().len(), 2);
+        Ok(())
+    })?;
+    Ok(())
+}

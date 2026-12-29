@@ -44,8 +44,8 @@ archive() {
 checkout protocol https://github.com/durable-streams/durable-streams.git \
   461b40267aabd644558f9b19dbb9507dd5f691cf \
   packages/server packages/server-conformance-tests packages/client packages/state packages/caddy-plugin
-cmp references/protocol/packages/server-conformance-tests/src/index.ts \
-  node_modules/@durable-streams/server-conformance-tests/src/index.ts
+suite=$(cd adapters/bun && node -p 'require.resolve("@durable-streams/server-conformance-tests/package.json")')
+cmp references/protocol/packages/server-conformance-tests/src/index.ts "$(dirname "$suite")/src/index.ts"
 
 archive durable-streams 0.1.5 472721e61ca191520c5e2b9bf8859aa8f9aa85599027f9103addbf695724b8ad
 archive durable-streams-server 0.3.0 a1954c7df11d7c3f0d41818a0d833ec3b61df93f55745ddc1ef2666a6645766d

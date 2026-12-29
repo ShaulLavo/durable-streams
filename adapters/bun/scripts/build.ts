@@ -7,7 +7,7 @@ function libraryName() {
   return 'libdurable_streams_node.so'
 }
 
-const target = process.env.CARGO_TARGET_DIR ?? 'target'
+const target = process.env.CARGO_TARGET_DIR ?? '../../target'
 const addon = join(target, 'release', libraryName())
 mkdirSync('dist', { recursive: true })
 copyFileSync(addon, 'dist/planner.node')

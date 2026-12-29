@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/bun-sqlite'
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 import { Elysia } from 'elysia'
-import { createDurableStreams, type DurableStreams, type Producer } from '../bun'
+import { createDurableStreams, type DurableStreams, type Producer } from '../../src'
 
 const notes = sqliteTable('note', { id: integer().primaryKey(), body: text().notNull() })
 const board = '/v1/stream/boards/42'

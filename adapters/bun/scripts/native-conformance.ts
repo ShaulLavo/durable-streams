@@ -1,7 +1,11 @@
 import { join } from 'node:path'
 import { runSuite } from './suite'
 
-const executable = join(process.env.CARGO_TARGET_DIR ?? 'target', 'debug', 'streams-axum-example')
+const executable = join(
+  process.env.CARGO_TARGET_DIR ?? '../../target',
+  'debug',
+  'streams-axum-example',
+)
 const server = Bun.spawn([executable], { stderr: 'inherit', stdout: 'pipe' })
 try {
   const first = await server.stdout.getReader().read()

@@ -5,7 +5,7 @@ edition = "2024"
 description = "Embedded stream replay and append decisions with host-owned transactions"
 publish = false
 repository = "https://github.com/ShaulLavo/durable-streams"
-include = ["src/**", "tests/**", "examples/**", "benches/**", "/README.md"]
+include = ["src/**", "tests/**", "benches/**", "/README.md"]
 
 [features]
 default = ["alloc"]
@@ -32,10 +32,6 @@ serde_json = { version = "1", default-features = false, features = [
 [dev-dependencies]
 proptest = { version = "1", default-features = false, features = ["std"] }
 
-[[example]]
-name = "board"
-required-features = ["sqlite", "json"]
-
 [lints.rust]
 unsafe_code = "forbid"
 missing_docs = "deny"
@@ -46,7 +42,7 @@ harness = false
 required-features = ["json"]
 
 [workspace]
-members = ["native", "examples/axum"]
+members = ["adapters/bun/native", "adapters/bun/tests/handoff", "examples/axum"]
 resolver = "3"
 
 [profile.release]
@@ -64,10 +60,6 @@ opt-level = 3
 
 [profile.release.package.durable-streams]
 opt-level = 3
-
-[[example]]
-name = "handoff"
-required-features = ["sqlite", "json"]
 
 [[bench]]
 name = "service"

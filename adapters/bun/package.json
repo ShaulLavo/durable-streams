@@ -1,0 +1,34 @@
+{
+  "name": "@shaulavo/durable-streams",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Embedded Durable Streams with a Rust core and host-owned transactions",
+  "files": [
+    "src",
+    "dist/planner.node"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./subscriptions": "./src/subscriptions/index.ts"
+  },
+  "scripts": {
+    "build": "sh ../../scripts/with-rust.sh cargo build --locked -p durable-streams-node --release && bun scripts/build.ts",
+    "test": "bun test ./tests",
+    "bench": "bun run build && bun scripts/bench.ts",
+    "conformance": "bun scripts/conformance.ts",
+    "conformance:elysia": "bun scripts/conformance.ts --elysia",
+    "conformance:rust": "sh ../../scripts/with-rust.sh cargo build --locked -p streams-axum-example && bun scripts/native-conformance.ts",
+    "example:elysia": "bun run build && bun examples/elysia/main.ts",
+    "check": "bun run build && bun run test && bun run conformance && bun scripts/consumer.ts"
+  },
+  "devDependencies": {
+    "@durable-streams/client": "0.2.7",
+    "@durable-streams/server-conformance-tests": "0.3.7",
+    "@types/bun": "1.5.0",
+    "drizzle-orm": "1.0.0-rc.6",
+    "elysia": "2.0.0-rc.13",
+    "typescript": "7.1.2",
+    "vitest": "4.1.12"
+  }
+}

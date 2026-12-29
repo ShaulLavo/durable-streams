@@ -43,8 +43,8 @@ The default Rust library has zero normal Cargo dependencies. The featureless bin
 ```sh
 cargo bench --locked --features json --bench plans
 cargo bench --locked --features server,sqlite --bench service
-bun run bench
-wc -c dist/planner.node
+bun run --cwd adapters/bun bench
+wc -c adapters/bun/dist/planner.node
 cargo tree --locked -p durable-streams --edges normal
 ```
 

@@ -1,6 +1,6 @@
 import { Database } from 'bun:sqlite'
 import { expect, test } from 'bun:test'
-import { createDurableStreams } from '../bun'
+import { createDurableStreams } from '../src'
 import { board, request } from './temp'
 
 test('a rolled-back change never becomes a live payload', async () => {

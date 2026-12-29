@@ -1,4 +1,5 @@
 //! A replayable board update in the same transaction as the note.
+#![cfg(all(feature = "sqlite", feature = "json"))]
 use durable_streams::{Append, Format, Offset, Position, Producer, Receipt, sqlite};
 use rusqlite::{Connection, TransactionBehavior};
 
@@ -18,7 +19,8 @@ fn edit(db: &mut Connection, text: &str, writer: Producer<'_>) -> Result<Receipt
     Ok(receipt)
 }
 
-fn main() -> Result<()> {
+#[test]
+fn retrying_a_committed_note_edit_replays_one_event() -> Result<()> {
     let mut db = Connection::open_in_memory()?;
     sqlite::install(&db)?;
     db.execute(
@@ -38,7 +40,10 @@ fn main() -> Result<()> {
     let page = sqlite::open(&mut reader, BOARD)?.read(Position::After(Offset::ZERO), 64)?;
     assert_eq!(page.next_offset(), receipt.tail);
     assert_eq!(page.records().len(), 1);
-    println!("{}", String::from_utf8(page.body())?);
-    println!("Resume after {}", page.next_offset());
+    let replay: serde_json::Value = serde_json::from_slice(&page.body())?;
+    assert_eq!(replay[0]["body"], "Fix keyboard focus");
+    let saved: String =
+        reader.query_row("SELECT body FROM notes WHERE id = 42", [], |row| row.get(0))?;
+    assert_eq!(saved, "Fix keyboard focus");
     Ok(())
 }

@@ -29,7 +29,12 @@ assert.deepEqual(await res.json(), [1,2])
 try {
   const name = run(['npm', 'pack', '--ignore-scripts', '--silent', '--pack-destination', dir])
   const tarball = join(dir, name)
-  process.stdout.write(run([process.execPath, 'run', 'standards', 'publint', tarball]) + '\n')
+  process.stdout.write(
+    run(
+      [process.execPath, 'run', 'standards', 'publint', tarball],
+      join(import.meta.dir, '../../..'),
+    ) + '\n',
+  )
   writeFileSync(join(dir, 'package.json'), '{"private":true,"type":"module"}')
   writeFileSync(join(dir, 'smoke.ts'), smoke)
   run([process.execPath, 'add', '--ignore-scripts', '--offline', tarball], dir)

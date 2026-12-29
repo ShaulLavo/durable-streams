@@ -16,18 +16,20 @@ Add a path dependency. The registry package with the same name is a separate ser
 
 ```toml
 [dependencies]
-durable-streams = { path = "../durable-streams", features = ["sqlite", "json"] }
+durable-streams = { path = "../durable-streams", features = ["sqlite", "server"] }
 rusqlite = "0.41.1"
 ```
 
-Run `cargo run --locked --all-features --example board` for an in-memory SQLite example. Call `sqlite::install` once during migration. Open the stream inside the same transaction that updates application rows. Use `sqlite::open_at` with a Unix timestamp in milliseconds for a stream with expiry.
+Run `cargo test --locked --all-features --test board` to verify the [note and event transaction](../tests/board.rs). Call `sqlite::install` once during migration. Open the stream inside the same transaction that updates application rows. Use `sqlite::open_at` with a Unix timestamp in milliseconds for a stream with expiry.
 
-| Features            | What the host gets                                                                         |
-| ------------------- | ------------------------------------------------------------------------------------------ |
-| No default features | Heap-free binary planning, offsets, ordering, retries and closure with no dependencies     |
-| Default `alloc`     | Owned pages, a synchronous store trait and a memory store, still without `std`             |
-| `json`              | Borrowed JSON records, one-level batch flattening and JSON event framing using `alloc`     |
-| `sqlite`            | A host adapter for a borrowed rusqlite transaction. This feature requires `std` and SQLite |
+| Features            | What the host gets                                                                                                   |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| No default features | Heap-free binary planning, offsets, ordering, retries and closure with no dependencies                               |
+| Default `alloc`     | Owned pages, a synchronous store trait and a memory store, still without `std`                                       |
+| `json`              | Borrowed JSON records, one-level batch flattening and JSON event framing using `alloc`                               |
+| `sqlite`            | A host adapter for a borrowed rusqlite transaction. This feature requires `std` and SQLite                           |
+| `server`            | HTTP decisions, replay, forks, expiry and SSE over a SQLite statement interface. Supports `no_std` with `alloc`.     |
+| `subscriptions`     | Adds [subscription cursors, leases and retries](../src/server/subscriptions/mod.rs). Supports `no_std` with `alloc`. |
 
 An asynchronous host can call `Head::plan_append` with the prior producer state. Persist all records and the metadata from a write plan atomically. Re-plan if another writer commits first. On reads, use `Head::plan_read` and load exactly the requested rows under a consistent snapshot. Keep the last delivered offset across reconnects.
 
@@ -39,7 +41,9 @@ Run `bun run conformance:rust` to start a fresh instance, run the standard strea
 
 ## Bun
 
-Run `bun run build` on the target platform. Use a path dependency or install the local tarball from `npm pack --ignore-scripts`. The package contains the current platform's native addon. Keep it external when bundling a server.
+Run `bun run example:elysia` for the [Elysia and Drizzle example](../examples/elysia).
+
+Run `bun run build` on the target platform. Use a path dependency on [the Bun adapter](../adapters/bun) or run `npm pack --ignore-scripts` from `adapters/bun` and install the resulting tarball. The package contains the current platform's native addon. Keep it external when bundling a server.
 
 ```ts
 import { Database } from 'bun:sqlite'
@@ -55,7 +59,7 @@ streams.create('/notes', { contentType: 'application/json' })
 
 Mount `streams.fetch` on authorized routes. Elysia 2 accepts `.all('/v1/stream/*', { parse: 'none' }, ({ request }) => streams.fetch(request))`. Use the full URL pathname as the stream key in direct calls. Only expose methods the current principal may use. Check read access to the source of a fork and write access to its destination. Restrict subscription administration and pattern membership to the appropriate tenant.
 
-Call `streams.append(path, body, { producer })` inside a synchronous transaction on the same Bun database. Use the same producer ID, epoch and sequence for a retry. Start a new producer epoch at sequence zero. A receipt is provisional until the outer transaction commits. Skip the application write on a duplicate. Throw on any failed application invariant to roll back both writes. See [the working example](../examples/notes.ts).
+Call `streams.append(path, body, { producer })` inside a synchronous transaction on the same Bun database. Use the same producer ID, epoch and sequence for a retry. Start a new producer epoch at sequence zero. A receipt is provisional until the outer transaction commits. Skip the application write on a duplicate. Throw on any failed application invariant to roll back both writes. See [the working example](../adapters/bun/examples/elysia/app.ts).
 
 ```ts
 const save = db.transaction((id: number, text: string, producer: Producer) => {
